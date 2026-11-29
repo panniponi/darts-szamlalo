@@ -223,10 +223,6 @@ function renderGame() {
             ${hint}
           </div>
         </section>
-        <div class="mults">
-          <button class="mkey ${state.mult === 2 ? 'on' : ''}" data-action="mult" data-v="2">Dupla</button>
-          <button class="mkey ${state.mult === 3 ? 'on' : ''}" data-action="mult" data-v="3">Tripla</button>
-        </div>
         <div class="pad ${isCr ? 'six' : ''}">
           ${(isCr ? [15, 16, 17, 18, 19, 20] : Array.from({ length: 20 }, (_, i) => i + 1)).map(numBtn).join('')}
         </div>
@@ -235,6 +231,10 @@ function renderGame() {
           <button class="key ${isClock && target !== 25 ? 'dim' : ''} ${isClock && target === 25 ? 'target' : ''}" data-action="bull">Bull</button>
           <button class="key word" data-action="miss">Mellé</button>
           <button class="key word undo" data-action="undo" ${g.throws.length ? '' : 'disabled'}>${icon('undo')}Vissza</button>
+        </div>
+        <div class="mults">
+          <button class="mkey ${state.mult === 2 ? 'on' : ''}" data-action="mult" data-v="2">Dupla</button>
+          <button class="mkey ${state.mult === 3 ? 'on' : ''}" data-action="mult" data-v="3">Tripla</button>
         </div>
       </div>
     </div>
