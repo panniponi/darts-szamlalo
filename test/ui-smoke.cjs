@@ -70,6 +70,16 @@ const URL = process.env.APP_URL || 'http://localhost:8765/';
   await page.screenshot({ path: `${OUT}/6-gyozelem.png` });
 
   await page.click('[data-action=home]');
+  await page.click('[data-action=toggle-names]');
+  await page.screenshot({ path: `${OUT}/8-nevek-ki.png`, fullPage: true });
+  await page.click('[data-action=mode][data-v="cricket"]');
+  await page.click('[data-action=start]');
+  await said();
+  await miss(3);
+  console.log('nevek nélkül, cricket 0:', await said());
+  await dart(20, 3); await page.click('[data-action=mult][data-v="2"]');
+  await page.screenshot({ path: `${OUT}/9-dupla-aktiv.png` });
+  await page.click('[data-action=quit]');
   await page.click('[data-action=stats]');
   await page.screenshot({ path: `${OUT}/7-statisztika.png`, fullPage: true });
 

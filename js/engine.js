@@ -16,7 +16,7 @@ export function statGroup(mode) {
 }
 
 export function dartLabel(d) {
-  if (!d || d.seg === 0) return 'Mellé';
+  if (!d || d.seg === 0) return '0';
   if (d.seg === 25) return d.mult === 2 ? 'Bull' : '25';
   return (d.mult === 3 ? 'T' : d.mult === 2 ? 'D' : '') + d.seg;
 }
