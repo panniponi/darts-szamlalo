@@ -40,9 +40,10 @@ function brandHeader(who, title, actions) {
 
 const soundBtn = () => `<button class="icon-btn" data-action="toggle-sound" aria-label="${settings.sound ? 'Hang kikapcsolása' : 'Hang bekapcsolása'}">${icon(settings.sound ? 'sound' : 'mute')}</button>`;
 
+const scoresBtn = () => `<button class="icon-btn txt ${settings.sayScores ? '' : 'off'}" data-action="toggle-scores" aria-label="${settings.sayScores ? 'Pontok bemondása kikapcsolása' : 'Pontok bemondása bekapcsolása'}" title="Pontok bemondása">123</button>`;
 const namesBtn = () => `<button class="icon-btn" data-action="toggle-names" aria-label="${settings.sayNames ? 'Nevek bemondása kikapcsolása' : 'Nevek bemondása bekapcsolása'}" title="Nevek bemondása">${icon(settings.sayNames ? 'names' : 'namesOff')}</button>`;
 
-const settings = Object.assign({ sound: true, sayNames: true, mode: '501', doubleOut: true, legsPerSet: 1, setsToWin: 1, selected: [] }, store.settings());
+const settings = Object.assign({ sound: true, sayNames: true, sayScores: true, mode: '501', doubleOut: true, legsPerSet: 1, setsToWin: 1, selected: [] }, store.settings());
 audio.setEnabled(settings.sound);
 
 const state = {
@@ -153,10 +154,15 @@ function renderSetup() {
         ${settings.mode === 'cricket' ? '<p class="hint">15–20 és Bull. Lezárás után pontot gyűjtesz, amíg más nem zárta le. Az nyer, aki mindent lezárt, és nincs kevesebb pontja senkinél.</p>' : ''}
         ${settings.mode === 'clock' ? '<p class="hint">1-től 20-ig, a végén 25 (Bull is jó). Dupla 1, tripla 2 számot ugrik, de a 25-öt mindenképp el kell találni.</p>' : ''}
         <p class="label">Bemondás</p>
+        <button class="switch-row" data-action="toggle-scores" role="switch" aria-checked="${settings.sayScores}">
+          <span>Pontok bemondása</span>
+          <span class="switch ${settings.sayScores ? 'on' : ''}"></span>
+        </button>
         <button class="switch-row" data-action="toggle-names" role="switch" aria-checked="${settings.sayNames}">
-          <span>Nevek bemondása<small>${settings.sayNames ? '„60, Panni jön!”' : '„60”'}</small></span>
+          <span>Nevek bemondása</span>
           <span class="switch ${settings.sayNames ? 'on' : ''}"></span>
         </button>
+        <p class="hint">Így szól egy kör után: ${settings.sayScores && settings.sayNames ? '„60, Panni jön!”' : settings.sayScores ? '„60”' : settings.sayNames ? '„Panni jön!”' : 'semmit (a „Sok!” és a győzelem megmarad)'}</p>
         <p class="label">Leg / szett · nem kötelező</p>
         ${stepper('legsPerSet', 'Nyert leg egy szetthez')}
         ${stepper('setsToWin', 'Nyert szett a meccshez')}
@@ -264,7 +270,7 @@ function renderGame() {
 
   $app.innerHTML = `
     ${brandHeader(`${sub || 'darts'}${legInfo}`, esc(MODE_LABELS[c.mode]),
-      `${namesBtn()}${soundBtn()}<button class="icon-btn" data-action="quit" aria-label="Kilépés a főmenübe">${icon('x')}</button>`)}
+      `${scoresBtn()}${namesBtn()}${soundBtn()}<button class="icon-btn" data-action="quit" aria-label="Kilépés a főmenübe">${icon('x')}</button>`)}
     <div class="game-layout">
       <div class="board">${last}${renderBoard(match)}</div>
       <div class="controls ${c.players[cur].bot && !match.finished ? 'busy' : ''}">
@@ -402,6 +408,7 @@ function renderStats() {
 function announce(events, match) {
   const c = match.config;
   const names = settings.sayNames;
+  const scores = settings.sayScores;
   const name = (i) => c.players[i].name;
   const nextUp = (i) => (names ? ` ${name(i)} jön!` : '');
   for (const ev of events) {
@@ -413,8 +420,8 @@ function announce(events, match) {
       } else if (c.mode === 'clock') {
         const t = clockTarget(match, ev.next);
         audio.speak(names ? `${name(ev.next)} jön, célszám: ${t}` : `Célszám: ${t}`);
-      } else if (c.mode === 'cricket' && ev.score === 0) {
-        // Cricket: 0 pontot nem mondunk, csak a következő játékost (ha kérted)
+      } else if (!scores || (c.mode === 'cricket' && ev.score === 0)) {
+        // Pont nélkül (kikapcsolva, vagy Cricketben 0): csak a következő játékos, ha kérted
         if (names) audio.speak(`${name(ev.next)} jön!`);
       } else {
         // 501/301: a kör eredménye mindig, 0 is; Cricket: ha nem 0
@@ -422,7 +429,7 @@ function announce(events, match) {
       }
     } else if (ev.type === 'legWon' || ev.type === 'matchWon') {
       audio.fanfare();
-      const pre = (isX01(c.mode) || (c.mode === 'cricket' && ev.score > 0)) ? `${ev.score}, ` : '';
+      const pre = scores && (isX01(c.mode) || (c.mode === 'cricket' && ev.score > 0)) ? `${ev.score}, ` : '';
       const what = ev.setWon ? 'szettet' : 'leget';
       let text;
       if (ev.type === 'matchWon') text = names ? `${pre}${name(ev.player)} nyert! Gratulálok!` : `${pre}meccs vége! Gratulálok!`;
@@ -593,6 +600,10 @@ $app.addEventListener('click', (e) => {
       startGame(ids);
       break;
     }
+    case 'toggle-scores':
+      settings.sayScores = !settings.sayScores; saveSettings(); render();
+      if (state.screen === 'game') toast(settings.sayScores ? 'Pontok: be' : 'Pontok: ki');
+      break;
     case 'toggle-names':
       settings.sayNames = !settings.sayNames; saveSettings(); render();
       if (state.screen === 'game') toast(settings.sayNames ? 'Nevek: be' : 'Nevek: ki');
