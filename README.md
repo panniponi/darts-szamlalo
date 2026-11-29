@@ -13,10 +13,10 @@ Magyar nyelvű darts pontszámláló webapp hangos bemondással. Telefonon vagy 
 
 A főmenüben botot is hozzáadhatsz játékosnak, négy szinten. A bot egy valódi táblamodellre céloz, és szintenként eltérő szórással talál. A 3 nyilas átlag nagyjából:
 
-- **Kezdő:** ~25
-- **Haladó:** ~45
-- **Profi:** ~65
-- **Bajnok:** ~80
+- **Kezdő:** ~20
+- **Haladó:** ~42
+- **Profi:** ~60
+- **Bajnok:** ~71
 
 **Stratégia:**
 - **501/301:** T20-at dob, a végén a kiszálló-javaslatot követi.

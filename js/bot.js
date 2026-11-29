@@ -2,12 +2,12 @@
 
 import { suggestCheckout, isX01, CRICKET_TARGETS, CLOCK_TARGETS } from './engine.js';
 
-// A szórás (mm) a 3 nyilas átlagra hangolva: kb. 25 / 45 / 65 / 85.
+// A szórás (mm) a 3 nyilas átlagra hangolva: kb. 20 / 42 / 60 / 71.
 export const BOT_LEVELS = [
-  { key: 'kezdo', label: 'Kezdő', sigma: 45 },
-  { key: 'halado', label: 'Haladó', sigma: 21 },
-  { key: 'profi', label: 'Profi', sigma: 13.5 },
-  { key: 'bajnok', label: 'Bajnok', sigma: 9.5 },
+  { key: 'kezdo', label: 'Kezdő', sigma: 55 },
+  { key: 'halado', label: 'Haladó', sigma: 24 },
+  { key: 'profi', label: 'Profi', sigma: 15.5 },
+  { key: 'bajnok', label: 'Bajnok', sigma: 12 },
 ];
 
 export function botLevel(key) {
