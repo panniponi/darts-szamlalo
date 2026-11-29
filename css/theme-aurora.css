@@ -21,13 +21,14 @@
   --grad-btn: linear-gradient(110deg, #01efac, #01cbae);
 }
 
-:root[data-theme="aurora"] body {
+:root[data-theme="aurora"] body { background: var(--color-neutral); }
+/* A háttér a kép hangulatát követő saját illusztráció (icons/aurora-bg.svg):
+   sarki fény, csillagok, fenyők sziluettje, befagyott tó, hó. Fixen áll görgetéskor is. */
+:root[data-theme="aurora"] body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background:
-    radial-gradient(ellipse 70% 38% at 12% 0%, #01efac40, transparent 70%),
-    radial-gradient(ellipse 55% 45% at 100% 18%, #562a8380, transparent 72%),
-    radial-gradient(ellipse 60% 35% at 40% 100%, #2082a666, transparent 74%),
-    var(--color-neutral);
-  background-attachment: fixed;
+    linear-gradient(180deg, rgba(5, 13, 24, .15), rgba(5, 13, 24, .35) 60%, rgba(5, 13, 24, .5)),
+    url("../icons/aurora-bg.svg") center / cover no-repeat;
 }
 
 /* Fényfoltok az üveg mögött */
@@ -60,3 +61,18 @@
 :root[data-theme="aurora"] .key.target { box-shadow: 0 6px 22px #2082a688; }
 :root[data-theme="aurora"] .icon-frame { color: var(--color-primary); filter: drop-shadow(0 0 12px #01efac77); }
 :root[data-theme="aurora"] table.mini tr.win td { color: var(--color-primary); }
+
+/* A képes háttér előtt tömörebb, párás üveg, hogy a számok jól olvashatók maradjanak */
+:root[data-theme="aurora"] .key,
+:root[data-theme="aurora"] .pcard,
+:root[data-theme="aurora"] .lastturn,
+:root[data-theme="aurora"] .cricket,
+:root[data-theme="aurora"] .icon-btn {
+  background: rgba(6, 18, 30, .62);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+:root[data-theme="aurora"] .pcard.cur { background: rgba(4, 40, 40, .7); }
+:root[data-theme="aurora"] .key.target { background: var(--color-ufo); }
+:root[data-theme="aurora"] .key.undo { background: rgba(40, 10, 20, .6); }
+:root[data-theme="aurora"] .mkey { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+:root[data-theme="aurora"] .glass { background: rgba(6, 18, 30, .5); }

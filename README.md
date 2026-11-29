@@ -73,4 +73,4 @@ A `panniponi/panniponi-design` tároló `kombinacio/DESIGN.md` rendszerét köve
 A főmenü alján, a „Kinézet” kártyán lehet választani, az app megjegyzi:
 
 - **Panniponi** (alap): a fenti design rendszer.
-- **Sarki fény:** éjkék égbolt zöld, türkiz és lila fényekkel, jeges-havas kártya. A paletta: `#01EFAC`, `#01CBAE`, `#2082A6`, `#524094`, `#562A83`. Az átállításokat a `css/theme-aurora.css` tartalmazza.
+- **Sarki fény:** a háttér saját rajzolású illusztráció (`icons/aurora-bg.svg`) a kép hangulatában: sarki fény, csillagok, fenyők sziluettje, befagyott tó és hó. Rajta párás üvegpanelek és jeges-havas kártya. A paletta: `#01EFAC`, `#01CBAE`, `#2082A6`, `#524094`, `#562A83`. Az átállításokat a `css/theme-aurora.css` tartalmazza.
