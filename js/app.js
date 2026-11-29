@@ -46,8 +46,18 @@ const scoresBtn = () => `<button class="icon-btn txt ${settings.sayScores ? '' :
 const targetBtn = () => `<button class="icon-btn slash ${settings.sayTarget ? '' : 'off'}" data-action="toggle-target" aria-label="${settings.sayTarget ? 'Célszám bemondása kikapcsolása' : 'Célszám bemondása bekapcsolása'}" title="Célszám bemondása">${icon('target')}</button>`;
 const namesBtn = () => `<button class="icon-btn" data-action="toggle-names" aria-label="${settings.sayNames ? 'Nevek bemondása kikapcsolása' : 'Nevek bemondása bekapcsolása'}" title="Nevek bemondása">${icon(settings.sayNames ? 'names' : 'namesOff')}</button>`;
 
-const settings = Object.assign({ sound: true, sayNames: true, sayScores: true, sayTarget: true, mode: '501', doubleOut: true, legsPerSet: 1, setsToWin: 1, selected: [] }, store.settings());
+const settings = Object.assign({ theme: 'panniponi', sound: true, sayNames: true, sayScores: true, sayTarget: true, mode: '501', doubleOut: true, legsPerSet: 1, setsToWin: 1, selected: [] }, store.settings());
 audio.setEnabled(settings.sound);
+
+// Kinézet: "panniponi" (alap) vagy "aurora" (Sarki fény)
+const THEMES = [['panniponi', 'Panniponi'], ['aurora', 'Sarki fény']];
+function applyTheme() {
+  const t = THEMES.some(([k]) => k === settings.theme) ? settings.theme : 'panniponi';
+  if (t === 'panniponi') delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = t;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'aurora' ? '#050d18' : '#090811');
+}
+applyTheme();
 
 const state = {
   screen: 'setup',
@@ -181,6 +191,11 @@ function renderSetup() {
         <p class="label">Leg / szett · nem kötelező</p>
         ${stepper('legsPerSet', 'Nyert leg egy szetthez')}
         ${stepper('setsToWin', 'Nyert szett a meccshez')}
+      </section>
+
+      <section class="glass">
+        <p class="label">Kinézet</p>
+        <div class="segs">${THEMES.map(([k, l]) => `<button class="seg ${settings.theme === k ? 'on' : ''}" data-action="theme" data-v="${k}">${l}</button>`).join('')}</div>
       </section>
 
       <button class="btn grad big" data-action="start" ${sel.length ? '' : 'disabled'}>Indulás</button>
@@ -600,6 +615,7 @@ $app.addEventListener('click', (e) => {
     case 'miss': throwDart({ seg: 0, mult: 0 }); break;
     case 'cdart': throwDart({ seg: Number(el.dataset.seg), mult: Number(el.dataset.mult) }); break;
     case 'rest': throwRest(); break;
+    case 'theme': settings.theme = el.dataset.v; saveSettings(); applyTheme(); render(); break;
     case 'clock-end': settings.clockBull = el.dataset.v === '1'; saveSettings(); render(); break;
     case 'undo': state.overlayClosed = false; undo(); break;
     case 'mult': state.mult = state.mult === Number(el.dataset.v) ? 1 : Number(el.dataset.v); render(); break;

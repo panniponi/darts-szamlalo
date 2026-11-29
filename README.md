@@ -67,3 +67,10 @@ node test/ui-bot.cjs <mappa>   # böngészős teszt a botokhoz
 ## Dizájn
 
 A `panniponi/panniponi-design` tároló `kombinacio/DESIGN.md` rendszerét követi, mini-app változatban. Az alap az Űrfekete háttér fényekkel és az üvegpanelek. A gradiens gomb az indítás. Egy krém elem van, az aktuális kör: balra nagyban a 3 nyíl, jobbra a terminálpanelen a kör összege és a kiszálló (Körbe módban a célszám). A fejlécben a panniponi jel van (`icons/jel.svg`, a design tárolóból). Az app saját ikonja (`icons/icon.svg`) a napszemüveges matrica-unikornis darttáblával és nyíllal, Ufólila alapon. A PNG-k telepített ikonnak készültek, szögletes sarokkal, mert a kerekítést a telefon végzi.
+
+### Kinézetek
+
+A főmenü alján, a „Kinézet” kártyán lehet választani, az app megjegyzi:
+
+- **Panniponi** (alap): a fenti design rendszer.
+- **Sarki fény:** éjkék égbolt zöld, türkiz és lila fényekkel, jeges-havas kártya. A paletta: `#01EFAC`, `#01CBAE`, `#2082A6`, `#524094`, `#562A83`. Az átállításokat a `css/theme-aurora.css` tartalmazza.
