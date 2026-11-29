@@ -351,17 +351,17 @@ function announce(events, match) {
         toast('SOK!', 'bust');
         audio.speak(`Sok! ${name(ev.next)} jön!`, audio.WARNING_MS);
       } else if (c.mode === 'cricket') {
-        audio.speak(ev.score > 0 ? `${ev.score}. ${name(ev.next)} jön!` : `${name(ev.next)} jön!`);
+        audio.speak(ev.score > 0 ? `${ev.score}, ${name(ev.next)} jön!` : `${name(ev.next)} jön!`);
       } else if (c.mode === 'clock') {
-        audio.speak(`${name(ev.next)} jön, célszám: ${clockTarget(match, ev.next)}.`);
+        audio.speak(`${name(ev.next)} jön, célszám: ${clockTarget(match, ev.next)}`);
       } else {
-        audio.speak(`${ev.score}. ${name(ev.next)} jön!`);
+        audio.speak(`${ev.score}, ${name(ev.next)} jön!`);
       }
     } else if (ev.type === 'legWon' || ev.type === 'matchWon') {
       audio.fanfare();
       let pre = '';
-      if (isX01(c.mode)) pre = `${ev.score}. `;
-      else if (c.mode === 'cricket' && ev.score > 0) pre = `${ev.score}. `;
+      if (isX01(c.mode)) pre = `${ev.score}, `;
+      else if (c.mode === 'cricket' && ev.score > 0) pre = `${ev.score}, `;
       let text;
       if (ev.type === 'matchWon') text = `${pre}${name(ev.player)} nyert! Gratulálok!`;
       else {
