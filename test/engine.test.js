@@ -1,0 +1,108 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { replay, suggestCheckout, clockTarget } from '../js/engine.js';
+
+const P = [{ id: 'a', name: 'Panni' }, { id: 'b', name: 'Bence' }];
+const cfg = (mode, extra = {}) => ({ mode, doubleOut: true, legsPerSet: 1, setsToWin: 1, players: P, ...extra });
+const S = (seg, mult = 1) => ({ seg, mult });
+const MISS = { seg: 0, mult: 0 };
+const T20 = S(20, 3);
+
+test('501: kör összege és következő játékos', () => {
+  const { match, lastEvents } = replay(cfg('501'), [T20, T20, S(20)]);
+  assert.equal(match.leg.remaining[0], 361);
+  assert.equal(match.leg.current, 1);
+  assert.deepEqual([lastEvents[0].type, lastEvents[0].score, lastEvents[0].next], ['turnEnd', 140, 1]);
+});
+
+test('301 dupla kiszálló: túldobás (bust) visszaállít', () => {
+  // 301 -> 180 után 121, Bence 3 mellé, Panni: T20 (61) T20 (1) -> bust
+  const t = [T20, T20, T20, MISS, MISS, MISS, T20, T20];
+  const { match, lastEvents } = replay(cfg('301'), t);
+  assert.equal(lastEvents[0].bust, true);
+  assert.equal(match.leg.remaining[0], 121);
+  assert.equal(match.leg.current, 1);
+});
+
+test('dupla kiszálló: szimpla nullára = bust, duplával nyer', () => {
+  const base = [T20, T20, T20, MISS, MISS, MISS, T20, S(19, 3), S(2)]; // 301-180=121 -> 61 -> 4 -> 2
+  let r = replay(cfg('301'), [...base, MISS, MISS, MISS, S(2)]);
+  assert.equal(r.lastEvents[0].bust, true);
+  r = replay(cfg('301'), [...base, MISS, MISS, MISS, S(1, 2)]);
+  assert.equal(r.lastEvents[0].type, 'matchWon');
+  assert.equal(r.match.stats[0].highCheckout, 2);
+});
+
+test('sima kiszálló: szimplával is nyer', () => {
+  const t = [T20, T20, T20, MISS, MISS, MISS, T20, S(20, 3), S(1)];
+  const r = replay(cfg('301', { doubleOut: false }), t);
+  assert.equal(r.lastEvents[0].type, 'matchWon');
+  assert.equal(r.match.stats[0].highCheckout, 121);
+});
+
+test('leg/szett: több leg, kezdő váltakozik', () => {
+  const c = cfg('301', { doubleOut: false, legsPerSet: 2 });
+  const leg = [T20, T20, T20, MISS, MISS, MISS, T20, T20, S(1)];
+  const r = replay(c, leg);
+  assert.equal(r.lastEvents[0].type, 'legWon');
+  assert.equal(r.match.leg.current, 1); // második leget Bence kezdi
+  assert.equal(r.match.legs[0], 1);
+});
+
+test('statisztika: átlag, 180, legmagasabb kör', () => {
+  const r = replay(cfg('501'), [T20, T20, T20]);
+  const st = r.match.stats[0];
+  assert.equal(st.t180, 1);
+  assert.equal(st.highTurn, 180);
+  assert.equal(st.points / st.darts * 3, 180);
+});
+
+test('cricket: pontgyűjtés csak amíg más nem zárta le', () => {
+  // Panni T20 (lezár) + T20 (60 pont)
+  let r = replay(cfg('cricket'), [T20, T20, MISS]);
+  assert.equal(r.match.leg.points[0], 60);
+  assert.equal(r.lastEvents[0].score, 60);
+  // Bence is lezárja a 20-at, utána Panni már nem kap rá pontot
+  r = replay(cfg('cricket'), [T20, T20, MISS, T20, MISS, MISS, T20, MISS, MISS]);
+  assert.equal(r.match.leg.points[0], 60);
+});
+
+test('cricket: Bull kettőt ér, győzelem egyenlő pontnál is', () => {
+  const close = [S(20, 3), S(19, 3), S(18, 3), MISS, MISS, MISS, S(17, 3), S(16, 3), S(15, 3), MISS, MISS, MISS];
+  const r = replay(cfg('cricket'), [...close, S(25, 2), S(25)]);
+  assert.equal(r.lastEvents[0].type, 'matchWon');
+});
+
+test('cricket: kevesebb ponttal nem nyer', () => {
+  const t = [MISS, MISS, MISS, T20, T20, MISS, // Bence 60 pont
+    S(20, 3), S(19, 3), S(18, 3), MISS, MISS, MISS, S(17, 3), S(16, 3), S(15, 3), MISS, MISS, MISS, S(25, 2), S(25)];
+  const r = replay(cfg('cricket'), t);
+  assert.equal(r.match.finished, false);
+});
+
+test('körbe: dupla 1-et, tripla 2-t ugrik, a 25-öt nem lehet átugrani', () => {
+  let r = replay(cfg('clock'), [S(1, 3)]); // 1 tripla -> 4 a cél
+  assert.equal(clockTarget(r.match, 0), 4);
+  r = replay(cfg('clock'), [S(1), S(2, 2)]); // 2 dupla -> 4
+  assert.equal(clockTarget(r.match, 0), 4);
+  r = replay(cfg('clock'), [S(5)]); // mellédobás nem számít
+  assert.equal(clockTarget(r.match, 0), 1);
+});
+
+test('körbe: 19 tripla után a 25 a cél, Bull is jó', () => {
+  const t = [];
+  for (let s = 1; s <= 18; s++) t.push(S(s), MISS, MISS, MISS, MISS, MISS);
+  let r = replay(cfg('clock'), [...t, S(19, 3)]);
+  assert.equal(clockTarget(r.match, 0), 25);
+  r = replay(cfg('clock'), [...t, S(19, 3), S(25, 2)]);
+  assert.equal(r.lastEvents[0].type, 'matchWon');
+});
+
+test('kiszálló-javaslat', () => {
+  assert.deepEqual(suggestCheckout(170, 3, true), ['T20', 'T20', 'Bull']);
+  assert.deepEqual(suggestCheckout(40, 3, true), ['D20']);
+  assert.equal(suggestCheckout(169, 3, true), null);
+  assert.equal(suggestCheckout(1, 3, true), null);
+  assert.equal(suggestCheckout(100, 1, true), null);
+  assert.equal(suggestCheckout(100, 2, true).length, 2);
+});

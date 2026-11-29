@@ -1,0 +1,554 @@
+import {
+  replay, dartLabel, suggestCheckout, clockTarget, isX01, statGroup,
+  CRICKET_TARGETS, CLOCK_TARGETS, MODE_LABELS,
+} from './engine.js';
+import * as audio from './audio.js';
+import { store, uid } from './storage.js';
+
+const $app = document.getElementById('app');
+const $toast = document.getElementById('toast');
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const settings = Object.assign({ sound: true, mode: '501', doubleOut: true, legsPerSet: 1, setsToWin: 1, selected: [] }, store.settings());
+audio.setEnabled(settings.sound);
+
+const state = {
+  screen: 'setup',
+  game: store.current(), // { id, config, throws, startedAt }
+  mult: 1,
+  statsTab: 'x01',
+  overlayClosed: false,
+};
+
+function saveSettings() { store.setSettings(settings); }
+function players() { return store.players(); }
+function playerName(id) { return players().find((p) => p.id === id)?.name ?? '?'; }
+
+// ---------- Képernyők ----------
+
+function render() {
+  if (state.screen === 'game' && state.game) renderGame();
+  else if (state.screen === 'stats') renderStats();
+  else { state.screen = 'setup'; renderSetup(); }
+}
+
+function renderSetup() {
+  const all = players();
+  const sel = settings.selected.filter((id) => all.some((p) => p.id === id));
+  settings.selected = sel;
+  const modeBtn = (m) => `<button class="seg ${settings.mode === m ? 'on' : ''}" data-action="mode" data-v="${m}">${MODE_LABELS[m]}</button>`;
+  const stepper = (key, label) => `
+    <div class="stepper">
+      <span>${label}</span>
+      <button class="round" data-action="step" data-k="${key}" data-d="-1" aria-label="kevesebb">−</button>
+      <b>${settings[key]}</b>
+      <button class="round" data-action="step" data-k="${key}" data-d="1" aria-label="több">+</button>
+    </div>`;
+  const resume = state.game ? `
+    <section class="card resume">
+      <div><b>Folyamatban lévő meccs</b><br><span class="muted">${esc(MODE_LABELS[state.game.config.mode])} · ${state.game.config.players.map((p) => esc(p.name)).join(', ')}</span></div>
+      <div class="row">
+        <button class="btn primary" data-action="resume">Folytatás</button>
+        <button class="btn ghost" data-action="discard">Elvetés</button>
+      </div>
+    </section>` : '';
+
+  $app.innerHTML = `
+    <header class="topbar">
+      <h1>🎯 Darts</h1>
+      <div class="row">
+        <button class="icon-btn" data-action="toggle-sound" aria-label="Hang">${settings.sound ? '🔊' : '🔇'}</button>
+        <button class="btn ghost small" data-action="stats">Statisztika</button>
+      </div>
+    </header>
+    <div class="page">
+      ${resume}
+      <section class="card">
+        <h2>Játékosok</h2>
+        <p class="muted small">Koppints a nevekre a dobási sorrendben.</p>
+        <div class="chips">
+          ${all.length ? all.map((p) => {
+            const i = sel.indexOf(p.id);
+            return `<button class="chip ${i >= 0 ? 'on' : ''}" data-action="pick" data-id="${p.id}">${i >= 0 ? `<i>${i + 1}</i>` : ''}${esc(p.name)}</button>`;
+          }).join('') : '<span class="muted small">Még nincs mentett játékos.</span>'}
+        </div>
+        <form class="add-row" data-action="add-player">
+          <input id="newName" type="text" placeholder="Új játékos neve" maxlength="20" autocomplete="off" enterkeyhint="done">
+          <button class="btn" type="submit">Hozzáad</button>
+        </form>
+        ${sel.length > 1 ? `<div class="row between"><span class="muted small">Sorrend: ${sel.map((id) => esc(playerName(id))).join(' → ')}</span><button class="btn ghost small" data-action="shuffle">Keverés</button></div>` : ''}
+      </section>
+
+      <section class="card">
+        <h2>Játékmód</h2>
+        <div class="segs">${['501', '301', 'cricket', 'clock'].map(modeBtn).join('')}</div>
+        ${isX01(settings.mode) ? `
+          <h3>Kiszálló</h3>
+          <div class="segs">
+            <button class="seg ${!settings.doubleOut ? 'on' : ''}" data-action="out" data-v="0">Sima</button>
+            <button class="seg ${settings.doubleOut ? 'on' : ''}" data-action="out" data-v="1">Dupla</button>
+          </div>` : ''}
+        ${settings.mode === 'cricket' ? '<p class="muted small">15–20 és Bull. Lezárás után pontot gyűjtesz, amíg más nem zárta le. Az nyer, aki mindent lezárt, és nincs kevesebb pontja senkinél.</p>' : ''}
+        ${settings.mode === 'clock' ? '<p class="muted small">1-től 20-ig, a végén 25 (Bull is jó). Dupla 1, tripla 2 számot ugrik, de a 25-öt mindenképp el kell találni.</p>' : ''}
+        <h3>Leg / szett <span class="muted small">(nem kötelező)</span></h3>
+        ${stepper('legsPerSet', 'Nyert leg egy szetthez')}
+        ${stepper('setsToWin', 'Nyert szett a meccshez')}
+      </section>
+
+      <button class="btn primary big" data-action="start" ${sel.length ? '' : 'disabled'}>Indulás</button>
+    </div>`;
+}
+
+function liveStatLine(match, i) {
+  const st = match.stats[i];
+  if (isX01(match.config.mode)) return st.darts ? `Átlag ${(st.points / st.darts * 3).toFixed(1)}` : 'Átlag –';
+  if (match.config.mode === 'cricket') return st.darts ? `MPR ${(st.marks / st.darts * 3).toFixed(2)}` : 'MPR –';
+  return '';
+}
+
+function legsBadge(match, i) {
+  const c = match.config;
+  if (c.legsPerSet === 1 && c.setsToWin === 1) return '';
+  const parts = [];
+  if (c.setsToWin > 1) parts.push(`S ${match.sets[i]}`);
+  if (c.legsPerSet > 1) parts.push(`L ${match.legs[i]}`);
+  return `<span class="badge">${parts.join(' · ')}</span>`;
+}
+
+const MARK = ['', '╱', '✕', 'Ⓧ'];
+
+function renderBoard(match) {
+  const c = match.config;
+  const leg = match.leg;
+  if (c.mode === 'cricket') {
+    const n = c.players.length;
+    const closedAll = (t) => leg.marks.every((m) => m[t] >= 3);
+    return `
+      <div class="cricket" style="--cols:${n}">
+        <div class="cr-head"></div>
+        ${c.players.map((p, i) => `<div class="cr-head ${i === leg.current ? 'cur' : ''}"><span class="nm">${esc(p.name)}</span><b>${leg.points[i]}</b>${legsBadge(match, i)}</div>`).join('')}
+        ${CRICKET_TARGETS.map((t) => `
+          <div class="cr-t ${closedAll(t) ? 'dead' : ''}">${t === 25 ? 'Bull' : t}</div>
+          ${c.players.map((_, i) => `<div class="cr-m ${leg.marks[i][t] >= 3 ? 'closed' : ''} ${i === leg.current ? 'cur' : ''} ${closedAll(t) ? 'dead' : ''}">${MARK[leg.marks[i][t]]}</div>`).join('')}
+        `).join('')}
+        <div class="cr-t"></div>
+        ${c.players.map((_, i) => `<div class="cr-foot">${liveStatLine(match, i)}</div>`).join('')}
+      </div>`;
+  }
+  return `<div class="cards">${c.players.map((p, i) => {
+    let big; let sub = liveStatLine(match, i);
+    if (c.mode === 'clock') {
+      const t = clockTarget(match, i);
+      big = t === null ? '✓' : t;
+      const done = Math.min(leg.pos[i], CLOCK_TARGETS.length);
+      sub = `<span class="bar"><span style="width:${(done / CLOCK_TARGETS.length) * 100}%"></span></span>`;
+    } else big = leg.remaining[i];
+    return `<div class="pcard ${i === leg.current ? 'cur' : ''}">
+      <div class="row between"><span class="nm">${esc(p.name)}</span>${legsBadge(match, i)}</div>
+      <div class="score">${c.mode === 'clock' ? '<small>cél</small> ' : ''}${big}</div>
+      <div class="muted small">${sub}</div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function renderGame() {
+  const g = state.game;
+  const { match } = replay(g.config, g.throws);
+  const c = match.config;
+  const leg = match.leg;
+  const cur = leg.current;
+  const legInfo = (c.legsPerSet > 1 || c.setsToWin > 1) ? ` · ${match.legNo + 1}. leg` : '';
+  const sub = isX01(c.mode) ? (c.doubleOut ? 'Dupla kiszálló' : 'Sima kiszálló') : '';
+
+  let hint = '';
+  if (isX01(c.mode) && !match.finished) {
+    const co = suggestCheckout(leg.remaining[cur], 3 - leg.turn.length, c.doubleOut);
+    if (co) hint = `<div class="checkout">Kiszálló: <b>${co.join(' · ')}</b></div>`;
+  }
+  if (c.mode === 'clock' && !match.finished) hint = `<div class="checkout">Célszám: <b>${clockTarget(match, cur)}</b></div>`;
+
+  const turnSum = isX01(c.mode) ? leg.turnStart - leg.remaining[cur] : c.mode === 'cricket' ? leg.turnPoints : null;
+  const slots = [0, 1, 2].map((k) => `<span class="slot ${leg.turn[k] ? 'filled' : ''}">${leg.turn[k] ? dartLabel(leg.turn[k]) : ''}</span>`).join('');
+  const isCr = c.mode === 'cricket';
+  const isClock = c.mode === 'clock';
+  const target = isClock ? clockTarget(match, cur) : null;
+  const numBtn = (n) => {
+    const dim = (isCr && n < 15) || (isClock && n !== target);
+    return `<button class="key ${dim ? 'dim' : ''} ${isClock && n === target ? 'target' : ''}" data-action="dart" data-seg="${n}">${n}</button>`;
+  };
+
+  $app.innerHTML = `
+    <header class="topbar game">
+      <button class="icon-btn" data-action="quit" aria-label="Kilépés">✕</button>
+      <div class="title">${esc(MODE_LABELS[c.mode])}${sub ? ` <span class="muted small">${sub}</span>` : ''}<span class="muted small">${legInfo}</span></div>
+      <button class="icon-btn" data-action="toggle-sound" aria-label="Hang">${settings.sound ? '🔊' : '🔇'}</button>
+    </header>
+    <div class="game-layout">
+      <div class="board">${renderBoard(match)}</div>
+      <div class="controls">
+        <div class="turn">
+          <div class="who">${esc(c.players[cur].name)} <span class="muted small">dob</span></div>
+          <div class="slots">${slots}${turnSum !== null ? `<span class="sum">${turnSum}</span>` : ''}</div>
+        </div>
+        ${hint}
+        <div class="mults">
+          <button class="mkey ${state.mult === 2 ? 'on' : ''}" data-action="mult" data-v="2">Dupla</button>
+          <button class="mkey ${state.mult === 3 ? 'on' : ''}" data-action="mult" data-v="3">Tripla</button>
+        </div>
+        <div class="pad ${isCr ? 'six' : ''}">
+          ${(isCr ? [15, 16, 17, 18, 19, 20] : Array.from({ length: 20 }, (_, i) => i + 1)).map(numBtn).join('')}
+        </div>
+        <div class="pad bottom">
+          <button class="key ${isClock && target !== 25 ? 'dim' : ''} ${isClock && target === 25 ? 'target' : ''}" data-action="dart" data-seg="25" ${state.mult === 3 ? 'disabled' : ''}>25</button>
+          <button class="key ${isClock && target !== 25 ? 'dim' : ''} ${isClock && target === 25 ? 'target' : ''}" data-action="bull">Bull</button>
+          <button class="key miss" data-action="miss">Mellé</button>
+          <button class="key undo" data-action="undo" ${g.throws.length ? '' : 'disabled'}>↶ Vissza</button>
+        </div>
+      </div>
+    </div>
+    ${match.finished && !state.overlayClosed ? renderWinOverlay(match) : ''}`;
+}
+
+function matchSummaryRows(match) {
+  const c = match.config;
+  return c.players.map((p, i) => {
+    const st = match.stats[i];
+    let cols;
+    if (isX01(c.mode)) cols = [st.darts ? (st.points / st.darts * 3).toFixed(1) : '–', st.highTurn || '–', st.highCheckout || '–'];
+    else if (c.mode === 'cricket') cols = [st.darts ? (st.marks / st.darts * 3).toFixed(2) : '–', st.highCricket];
+    else cols = [st.darts];
+    return `<tr class="${match.winner === i ? 'win' : ''}"><td>${esc(p.name)}</td>${cols.map((v) => `<td>${v}</td>`).join('')}</tr>`;
+  }).join('');
+}
+
+function renderWinOverlay(match) {
+  const c = match.config;
+  const heads = isX01(c.mode) ? ['Átlag', 'Legjobb kör', 'Kiszálló'] : c.mode === 'cricket' ? ['MPR', 'Pont'] : ['Nyíl'];
+  return `
+    <div class="overlay">
+      <div class="sheet">
+        <div class="trophy">🏆</div>
+        <h2>${esc(c.players[match.winner].name)} nyert!</h2>
+        <table class="mini"><tr><th></th>${heads.map((h) => `<th>${h}</th>`).join('')}</tr>${matchSummaryRows(match)}</table>
+        <button class="btn primary big" data-action="rematch">Visszavágó</button>
+        <div class="row">
+          <button class="btn ghost" data-action="undo">↶ Utolsó dobás vissza</button>
+          <button class="btn ghost" data-action="home">Főmenü</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ---------- Statisztika ----------
+
+const SUM_FIELDS = ['darts', 'points', 'turns', 't100', 't140', 't180', 'coAttempts', 'coHits', 'marks', 'legsPlayed', 'legsWon'];
+const MAX_FIELDS = ['highTurn', 'highCheckout', 'highCricket'];
+
+function aggregate(playerId, group) {
+  const agg = { matches: 0, wins: 0 };
+  SUM_FIELDS.concat(MAX_FIELDS).forEach((f) => { agg[f] = 0; });
+  for (const h of store.history()) {
+    if (statGroup(h.mode) !== group) continue;
+    const st = h.results?.[playerId];
+    if (!st) continue;
+    agg.matches++;
+    if (st.won) agg.wins++;
+    SUM_FIELDS.forEach((f) => { agg[f] += st[f] || 0; });
+    MAX_FIELDS.forEach((f) => { agg[f] = Math.max(agg[f], st[f] || 0); });
+  }
+  return agg;
+}
+
+function renderStats() {
+  const tab = state.statsTab;
+  const all = players();
+  const tile = (label, value) => `<div class="tile"><span>${label}</span><b>${value}</b></div>`;
+  const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '–');
+  const cards = all.map((p) => {
+    const a = aggregate(p.id, tab);
+    let tiles = [tile('Meccs', `${a.wins}/${a.matches}`), tile('Leg', `${a.legsWon}/${a.legsPlayed}`)];
+    if (tab === 'x01') {
+      tiles = tiles.concat([
+        tile('Átlag (3 nyíl)', a.darts ? (a.points / a.darts * 3).toFixed(1) : '–'),
+        tile('Legmagasabb kör', a.highTurn || '–'),
+        tile('100+', a.t100), tile('140+', a.t140), tile('180', a.t180),
+        tile('Kiszállási arány', pct(a.coHits, a.coAttempts)),
+        tile('Legnagyobb kiszálló', a.highCheckout || '–'),
+      ]);
+    } else if (tab === 'cricket') {
+      tiles = tiles.concat([
+        tile('MPR', a.darts ? (a.marks / a.darts * 3).toFixed(2) : '–'),
+        tile('Legtöbb pont (játék végén)', a.matches ? a.highCricket : '–'),
+      ]);
+    }
+    return `<section class="card">
+      <div class="row between"><h2>${esc(p.name)}</h2><button class="btn ghost small" data-action="del-player" data-id="${p.id}">Törlés</button></div>
+      <div class="tiles">${tiles.join('')}</div>
+    </section>`;
+  }).join('');
+
+  $app.innerHTML = `
+    <header class="topbar">
+      <button class="icon-btn" data-action="home" aria-label="Vissza">←</button>
+      <h1>Statisztika</h1>
+      <span></span>
+    </header>
+    <div class="page">
+      <div class="segs">
+        ${[['x01', '501 / 301'], ['cricket', 'Cricket'], ['clock', 'Körbe']].map(([k, l]) => `<button class="seg ${tab === k ? 'on' : ''}" data-action="stats-tab" data-v="${k}">${l}</button>`).join('')}
+      </div>
+      ${tab === 'x01' ? '<p class="muted small">A kiszállási arány: sikeres kiszállók / kiszállóra dobott nyilak.</p>' : ''}
+      ${cards || '<p class="muted">Még nincs játékos.</p>'}
+      <section class="card">
+        <h2>Adatok mentése</h2>
+        <p class="muted small">A játékosok és a statisztika csak ezen a telefonon, ebben a böngészőben vannak. Időnként mentsd le fájlba.</p>
+        <div class="row">
+          <button class="btn" data-action="export">Mentés fájlba</button>
+          <label class="btn ghost">Betöltés fájlból<input type="file" accept="application/json,.json" data-action="import" hidden></label>
+        </div>
+      </section>
+    </div>`;
+}
+
+// ---------- Játék működése ----------
+
+function announce(events, match) {
+  const c = match.config;
+  const name = (i) => c.players[i].name;
+  for (const ev of events) {
+    if (ev.type === 'turnEnd') {
+      if (ev.bust) {
+        audio.warning();
+        toast('SOK!', 'bust');
+        audio.speak(`Sok! ${name(ev.next)} jön!`, audio.WARNING_MS);
+      } else if (c.mode === 'cricket') {
+        audio.speak(ev.score > 0 ? `${ev.score}. ${name(ev.next)} jön!` : `${name(ev.next)} jön!`);
+      } else if (c.mode === 'clock') {
+        audio.speak(`${name(ev.next)} jön, célszám: ${clockTarget(match, ev.next)}.`);
+      } else {
+        audio.speak(`${ev.score}. ${name(ev.next)} jön!`);
+      }
+    } else if (ev.type === 'legWon' || ev.type === 'matchWon') {
+      audio.fanfare();
+      let pre = '';
+      if (isX01(c.mode)) pre = `${ev.score}. `;
+      else if (c.mode === 'cricket' && ev.score > 0) pre = `${ev.score}. `;
+      let text;
+      if (ev.type === 'matchWon') text = `${pre}${name(ev.player)} nyert! Gratulálok!`;
+      else {
+        text = `${pre}${name(ev.player)} nyerte a ${ev.setWon ? 'szettet' : 'leget'}! ${name(ev.next)} kezd.`;
+        toast(`${c.players[ev.player].name} nyerte a ${ev.setWon ? 'szettet' : 'leget'}!`, 'win');
+      }
+      audio.speak(text, audio.FANFARE_MS);
+    }
+  }
+}
+
+function persistGame() {
+  store.setCurrent(state.game);
+}
+
+function syncHistory(match) {
+  const g = state.game;
+  let history = store.history().filter((h) => h.id !== g.id);
+  if (match.finished) {
+    const results = {};
+    match.config.players.forEach((p, i) => { results[p.id] = match.stats[i]; });
+    history.push({
+      id: g.id, date: new Date().toISOString(), mode: match.config.mode,
+      players: match.config.players.map((p) => p.id), winner: match.config.players[match.winner].id, results,
+    });
+  }
+  store.setHistory(history);
+}
+
+function throwDart(d) {
+  const g = state.game;
+  const before = replay(g.config, g.throws).match;
+  if (before.finished) return;
+  g.throws.push(d);
+  state.mult = 1;
+  const { match, lastEvents } = replay(g.config, g.throws);
+  persistGame();
+  if (match.finished) { state.overlayClosed = false; syncHistory(match); }
+  if (!lastEvents.length) audio.click();
+  announce(lastEvents, match);
+  render();
+}
+
+function undo() {
+  const g = state.game;
+  if (!g.throws.length) return;
+  const wasFinished = replay(g.config, g.throws).match.finished;
+  g.throws.pop();
+  state.mult = 1;
+  persistGame();
+  if (wasFinished) syncHistory(replay(g.config, g.throws).match);
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  render();
+}
+
+function startGame(playerIds) {
+  const all = players();
+  const config = {
+    mode: settings.mode,
+    doubleOut: isX01(settings.mode) ? !!settings.doubleOut : false,
+    legsPerSet: settings.legsPerSet,
+    setsToWin: settings.setsToWin,
+    players: playerIds.map((id) => ({ id, name: all.find((p) => p.id === id)?.name ?? '?' })),
+  };
+  state.game = { id: uid(), config, throws: [], startedAt: new Date().toISOString() };
+  state.mult = 1;
+  state.overlayClosed = false;
+  persistGame();
+  state.screen = 'game';
+  keepAwake();
+  render();
+  audio.speak(`${config.players[0].name} kezd!`);
+}
+
+let wakeLock = null;
+async function keepAwake() {
+  try { if ('wakeLock' in navigator && !wakeLock) wakeLock = await navigator.wakeLock.request('screen'); wakeLock?.addEventListener?.('release', () => { wakeLock = null; }); } catch { /* nem támogatott */ }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && state.screen === 'game') keepAwake(); });
+
+let toastTimer = null;
+function toast(text, kind = '') {
+  $toast.textContent = text;
+  $toast.className = `toast show ${kind}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $toast.className = 'toast'; }, 1600);
+}
+
+// ---------- Események ----------
+
+document.addEventListener('pointerdown', () => audio.unlock(), { passive: true });
+
+$app.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-action]');
+  if (!el || el.disabled) return;
+  audio.unlock();
+  const a = el.dataset.action;
+  const g = state.game;
+  switch (a) {
+    case 'dart': {
+      const seg = Number(el.dataset.seg);
+      const mult = seg === 25 ? Math.min(state.mult, 2) : state.mult;
+      throwDart({ seg, mult });
+      break;
+    }
+    case 'bull': throwDart({ seg: 25, mult: 2 }); break;
+    case 'miss': throwDart({ seg: 0, mult: 0 }); break;
+    case 'undo': state.overlayClosed = false; undo(); break;
+    case 'mult': state.mult = state.mult === Number(el.dataset.v) ? 1 : Number(el.dataset.v); render(); break;
+    case 'mode': settings.mode = el.dataset.v; saveSettings(); render(); break;
+    case 'out': settings.doubleOut = el.dataset.v === '1'; saveSettings(); render(); break;
+    case 'step': {
+      const k = el.dataset.k;
+      settings[k] = Math.max(1, Math.min(9, settings[k] + Number(el.dataset.d)));
+      saveSettings(); render(); break;
+    }
+    case 'pick': {
+      const id = el.dataset.id;
+      const i = settings.selected.indexOf(id);
+      if (i >= 0) settings.selected.splice(i, 1); else settings.selected.push(id);
+      saveSettings(); render(); break;
+    }
+    case 'shuffle': {
+      const s = settings.selected;
+      for (let i = s.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [s[i], s[j]] = [s[j], s[i]]; }
+      saveSettings(); render(); break;
+    }
+    case 'start':
+      if (state.game && !replay(state.game.config, state.game.throws).match.finished
+        && !confirm('Van egy befejezetlen meccs. Elveted, és újat indítasz?')) return;
+      startGame(settings.selected.slice());
+      break;
+    case 'resume': state.screen = 'game'; state.overlayClosed = false; keepAwake(); render(); break;
+    case 'discard':
+      if (confirm('Elveted a befejezetlen meccset?')) { state.game = null; store.setCurrent(null); render(); }
+      break;
+    case 'quit': {
+      const finished = replay(g.config, g.throws).match.finished;
+      if (finished || !g.throws.length) { if (!finished) { state.game = null; store.setCurrent(null); } state.screen = 'setup'; render(); break; }
+      state.screen = 'setup'; render(); // a meccs megmarad, a főmenüből folytatható
+      break;
+    }
+    case 'home':
+      if (g && replay(g.config, g.throws).match.finished) { state.game = null; store.setCurrent(null); }
+      state.screen = 'setup'; render(); break;
+    case 'rematch': {
+      // Visszavágó: ugyanazok a játékosok, a kezdés egyet forog.
+      const ids = g.config.players.map((p) => p.id);
+      ids.push(ids.shift());
+      settings.mode = g.config.mode;
+      settings.doubleOut = g.config.doubleOut;
+      settings.legsPerSet = g.config.legsPerSet;
+      settings.setsToWin = g.config.setsToWin;
+      settings.selected = ids.slice();
+      saveSettings();
+      startGame(ids);
+      break;
+    }
+    case 'toggle-sound':
+      settings.sound = !settings.sound; audio.setEnabled(settings.sound); saveSettings(); render();
+      if (settings.sound) audio.speak('Hang bekapcsolva.');
+      break;
+    case 'stats': state.screen = 'stats'; render(); break;
+    case 'stats-tab': state.statsTab = el.dataset.v; render(); break;
+    case 'del-player': {
+      const id = el.dataset.id;
+      if (!confirm(`Törlöd ${playerName(id)} játékost? A statisztikája is eltűnik a listából.`)) return;
+      store.setPlayers(players().filter((p) => p.id !== id));
+      settings.selected = settings.selected.filter((x) => x !== id);
+      saveSettings(); render(); break;
+    }
+    case 'export': {
+      const blob = new Blob([JSON.stringify(store.exportAll(), null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `darts-mentes-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      break;
+    }
+    default: break;
+  }
+});
+
+$app.addEventListener('submit', (e) => {
+  const form = e.target.closest('[data-action="add-player"]');
+  if (!form) return;
+  e.preventDefault();
+  const input = form.querySelector('input');
+  const name = input.value.trim().replace(/\s+/g, ' ');
+  if (!name) return;
+  const all = players();
+  let p = all.find((x) => x.name.toLowerCase() === name.toLowerCase());
+  if (!p) { p = { id: uid(), name }; all.push(p); store.setPlayers(all); }
+  if (!settings.selected.includes(p.id)) settings.selected.push(p.id);
+  saveSettings();
+  render();
+});
+
+$app.addEventListener('change', async (e) => {
+  const input = e.target.closest('[data-action="import"]');
+  if (!input || !input.files?.[0]) return;
+  try {
+    const data = JSON.parse(await input.files[0].text());
+    const r = store.importAll(data);
+    toast(`Betöltve: ${r.added} új meccs`, 'win');
+  } catch (err) {
+    alert(`Nem sikerült betölteni: ${err.message}`);
+  }
+  render();
+});
+
+if (state.game && replay(state.game.config, state.game.throws).match.finished) {
+  state.game = null;
+  store.setCurrent(null);
+}
+render();

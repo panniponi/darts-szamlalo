@@ -1,0 +1,91 @@
+// Hang: magyar szövegfelolvasás (böngésző beépített TTS) és rövid jelzőhangok.
+
+let ctx = null;
+let enabled = true;
+let huVoice = null;
+
+function pickVoice() {
+  if (!('speechSynthesis' in window)) return;
+  const voices = speechSynthesis.getVoices();
+  huVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('hu')) || null;
+}
+
+if ('speechSynthesis' in window) {
+  pickVoice();
+  speechSynthesis.addEventListener?.('voiceschanged', pickVoice);
+}
+
+export function setEnabled(v) {
+  enabled = v;
+  if (!v && 'speechSynthesis' in window) speechSynthesis.cancel();
+}
+
+export function hasHungarianVoice() {
+  pickVoice();
+  return !!huVoice;
+}
+
+// iOS-en a hang csak érintés után indul: az első érintéskor "felébresztjük".
+export function unlock() {
+  try {
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+  } catch { /* nincs Web Audio */ }
+  if ('speechSynthesis' in window && !unlock.done) {
+    const u = new SpeechSynthesisUtterance(' ');
+    u.volume = 0;
+    speechSynthesis.speak(u);
+    unlock.done = true;
+  }
+}
+
+export function speak(text, delay = 0) {
+  if (!enabled || !('speechSynthesis' in window) || !text) return;
+  speechSynthesis.cancel();
+  const go = () => {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'hu-HU';
+    if (huVoice) u.voice = huVoice;
+    u.rate = 1.05;
+    speechSynthesis.speak(u);
+  };
+  // Chrome-ban a cancel() utáni azonnali speak néha elnyelődik.
+  setTimeout(go, Math.max(delay, 60));
+}
+
+function tone(freq, start, dur, type = 'sine', vol = 0.25) {
+  if (!ctx) return;
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = type;
+  o.frequency.value = freq;
+  const t = ctx.currentTime + start;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(ctx.destination);
+  o.start(t);
+  o.stop(t + dur + 0.02);
+}
+
+// Figyelmeztető hang (túldobás): két mély, recsegős sípolás.
+export function warning() {
+  if (!enabled) return;
+  tone(220, 0, 0.18, 'square', 0.2);
+  tone(165, 0.22, 0.3, 'square', 0.2);
+  if (navigator.vibrate) navigator.vibrate([120, 60, 200]);
+}
+
+export function click() {
+  if (!enabled) return;
+  tone(880, 0, 0.05, 'sine', 0.08);
+}
+
+export function fanfare() {
+  if (!enabled) return;
+  [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.13, 0.25, 'triangle', 0.22));
+}
+
+// A figyelmeztető hang ennyi idő alatt szól le, utána jöhet a beszéd.
+export const WARNING_MS = 600;
+export const FANFARE_MS = 750;
