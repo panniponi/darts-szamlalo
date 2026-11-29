@@ -287,11 +287,7 @@ function renderGame() {
   }
 
   const turnSum = isX01(c.mode) ? leg.turnStart - leg.remaining[cur] : c.mode === 'cricket' ? leg.turnPoints : null;
-  const darts = [0, 1, 2].map((k) => `<span class="d ${leg.turn[k] ? '' : 'empty'}">${leg.turn[k] ? dartLabel(leg.turn[k]) : '–'}</span>`).join('');
-  let bigLabel; let bigValue;
-  if (isX01(c.mode)) { bigLabel = 'marad'; bigValue = leg.remaining[cur]; }
-  else if (c.mode === 'cricket') { bigLabel = 'pont'; bigValue = leg.points[cur]; }
-  else { bigLabel = 'célszám'; bigValue = clockTarget(match, cur) ?? '✓'; }
+  const tcDarts = [0, 1, 2].map((k) => `<span class="tcd ${leg.turn[k] ? '' : 'empty'}">${leg.turn[k] ? dartLabel(leg.turn[k]) : ''}</span>`).join('');
   const isCr = c.mode === 'cricket';
   const isClock = c.mode === 'clock';
   const target = isClock ? clockTarget(match, cur) : null;
@@ -308,14 +304,12 @@ function renderGame() {
       <div class="controls ${c.players[cur].bot && !match.finished ? 'busy' : ''}">
         <section class="turncard" aria-live="polite">
           <div class="tc-main">
-            <span class="tc-label">${c.players[cur].bot ? 'a bot dob…' : 'dob'}</span>
-            <span class="tc-name">${esc(c.players[cur].name)}</span>
-            <span class="tc-label">${bigLabel}</span>
-            <span class="tc-big">${bigValue}</span>
+            <span class="tc-label">${esc(c.players[cur].name)} ${c.players[cur].bot ? 'dob…' : 'dob'}</span>
+            <div class="tc-darts">${tcDarts}</div>
           </div>
           <div class="term">
-            <div class="darts">${darts}</div>
-            ${turnSum !== null ? `<span class="run">= ${turnSum}</span>` : ''}
+            ${turnSum !== null ? `<span class="dim">kör</span><span class="sum">${turnSum}</span>` : ''}
+            ${isClock && !match.finished ? `<span class="dim">célszám</span><span class="sum">${clockTarget(match, cur)}</span>` : ''}
             ${hint}
           </div>
         </section>

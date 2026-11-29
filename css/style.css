@@ -201,13 +201,15 @@ h2 { margin: 0 0 8px; font: 600 20px/1.25 var(--sans); letter-spacing: -.015em; 
 .cr-foot { text-align: center; font: 400 10px/1.4 var(--mono); letter-spacing: .08em; color: var(--color-ink-faint); padding-top: 4px; }
 
 /* Az egy krém elem: az aktuális dobás, ferdén vágott terminálpanellel */
-.turncard { display: grid; grid-template-columns: 1fr 1fr; border-radius: var(--r-md); overflow: hidden; background: var(--color-cream); color: var(--color-on-cream); box-shadow: 5px 6px 0 rgba(0, 0, 0, .35); min-height: 92px; }
+.turncard { display: grid; grid-template-columns: 1.35fr 1fr; border-radius: var(--r-md); overflow: hidden; background: var(--color-cream); color: var(--color-on-cream); box-shadow: 5px 6px 0 rgba(0, 0, 0, .35); min-height: 92px; }
 .tc-main { padding: 10px 14px; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
 .tc-label { font: 500 10px/1.3 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--color-on-cream-muted); }
-.tc-name { font: 700 17px/1.2 var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tc-big { font: 700 32px/1.05 var(--display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.tc-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tc-darts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+.tcd { height: 46px; display: grid; place-items: center; border-radius: 10px; border: 1.5px solid var(--color-on-cream); font: 700 20px/1 var(--display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.tcd.empty { border-style: dashed; border-color: #1b143355; }
 .term {
-  padding: 10px 12px 10px 22%; clip-path: polygon(14% 0, 100% 0, 100% 100%, 0 100%);
+  padding: 10px 12px 10px 24%; clip-path: polygon(14% 0, 100% 0, 100% 100%, 0 100%);
   background-color: var(--color-panel); color: var(--color-on-panel); font: 500 13px/1.6 var(--mono);
   background-image: repeating-linear-gradient(0deg, rgba(255, 255, 255, .03) 0 1px, transparent 1px 4px);
   display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 0;
@@ -217,7 +219,8 @@ h2 { margin: 0 0 8px; font: 600 20px/1.25 var(--sans); letter-spacing: -.015em; 
 .term .d.empty { color: #4b3fa0; }
 .term .run { align-self: flex-start; background: var(--color-ufo); color: #fff; padding: 1px 9px; border-radius: 4px; }
 .term .dim { color: var(--color-ink-faint); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; line-height: 1.2; margin-top: 2px; }
-.term .co { color: var(--color-on-panel); font-size: 13px; line-height: 1.3; word-spacing: .15em; }
+.term .co { color: var(--color-on-panel); font-size: 17px; font-weight: 500; line-height: 1.25; word-spacing: .1em; }
+.term .sum { font: 700 30px/1.05 var(--display); color: #fff; font-variant-numeric: tabular-nums; }
 
 /* Előző kör, a tábla tetején */
 .lastturn {
