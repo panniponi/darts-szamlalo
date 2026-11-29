@@ -24,6 +24,8 @@ const ICONS = {
   download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
   upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
   plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  names: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  namesOff: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="17" x2="22" y1="8" y2="13"/><line x1="22" x2="17" y1="8" y2="13"/>',
   trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
 };
 const icon = (name) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
@@ -37,6 +39,8 @@ function brandHeader(who, title, actions) {
 }
 
 const soundBtn = () => `<button class="icon-btn" data-action="toggle-sound" aria-label="${settings.sound ? 'Hang kikapcsolása' : 'Hang bekapcsolása'}">${icon(settings.sound ? 'sound' : 'mute')}</button>`;
+
+const namesBtn = () => `<button class="icon-btn" data-action="toggle-names" aria-label="${settings.sayNames ? 'Nevek bemondása kikapcsolása' : 'Nevek bemondása bekapcsolása'}" title="Nevek bemondása">${icon(settings.sayNames ? 'names' : 'namesOff')}</button>`;
 
 const settings = Object.assign({ sound: true, sayNames: true, mode: '501', doubleOut: true, legsPerSet: 1, setsToWin: 1, selected: [] }, store.settings());
 audio.setEnabled(settings.sound);
@@ -259,8 +263,8 @@ function renderGame() {
   };
 
   $app.innerHTML = `
-    ${brandHeader(`panniponi · darts${legInfo}`, `${esc(MODE_LABELS[c.mode])}${sub ? ` · ${sub}` : ''}`,
-      `${soundBtn()}<button class="icon-btn" data-action="quit" aria-label="Kilépés a főmenübe">${icon('x')}</button>`)}
+    ${brandHeader(`${sub || 'darts'}${legInfo}`, esc(MODE_LABELS[c.mode]),
+      `${namesBtn()}${soundBtn()}<button class="icon-btn" data-action="quit" aria-label="Kilépés a főmenübe">${icon('x')}</button>`)}
     <div class="game-layout">
       <div class="board">${last}${renderBoard(match)}</div>
       <div class="controls ${c.players[cur].bot && !match.finished ? 'busy' : ''}">
@@ -586,7 +590,10 @@ $app.addEventListener('click', (e) => {
       startGame(ids);
       break;
     }
-    case 'toggle-names': settings.sayNames = !settings.sayNames; saveSettings(); render(); break;
+    case 'toggle-names':
+      settings.sayNames = !settings.sayNames; saveSettings(); render();
+      if (state.screen === 'game') toast(settings.sayNames ? 'Nevek: be' : 'Nevek: ki');
+      break;
     case 'toggle-sound':
       settings.sound = !settings.sound; audio.setEnabled(settings.sound); saveSettings(); render();
       if (settings.sound) audio.speak('Hang bekapcsolva.');
