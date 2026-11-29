@@ -440,9 +440,10 @@ function announce(events, match) {
       delay = Math.max(delay, audio.FANFARE_MS);
       const pre = scores && (isX01(c.mode) || (c.mode === 'cricket' && ev.score > 0)) ? `${ev.score}, ` : '';
       const what = ev.setWon ? 'szettet' : 'leget';
-      if (ev.type === 'matchWon') parts.push(names ? `${pre}${name(ev.player)} nyert! Gratulálok!` : `${pre}Vége a játéknak! Gratulálok!`);
+      // A győztes nevét kikapcsolt neveknél is bemondjuk; a "ki kezd" csak bekapcsolva szól.
+      if (ev.type === 'matchWon') parts.push(`${pre}${name(ev.player)} nyert! Gratulálok!`);
       else {
-        parts.push(names ? `${pre}${name(ev.player)} nyerte a ${what}! ${name(ev.next)} kezd.` : `${pre}${ev.setWon ? 'szett' : 'leg'} vége!`);
+        parts.push(`${pre}${name(ev.player)} nyerte a ${what}!${names ? ` ${name(ev.next)} kezd.` : ''}`);
         toast(`${c.players[ev.player].name} nyerte a ${what}!`, 'win');
       }
     }

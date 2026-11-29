@@ -29,7 +29,7 @@ A bot magától dob, kb. 1 mp-enként egy nyilat. A Vissza gomb a bot dobásait 
 
 - **501/301**: a kör összege és a következő játékos (pl. „140. Bence jön!”).
 - **Cricket**: a kör pontja, ha nem 0, és a következő játékos. Ha egy számot mindenki lezárt, bemondja, hogy pl. „20 kiment!”.
-- **Kapcsolók:** a pontok és a nevek bemondása külön kikapcsolható, a főmenüben és a játék fejlécében is („123” és az emberke ikon). A „Sok!” és a győzelem bemondása mindig szól.
+- **Kapcsolók:** a pontok és a nevek bemondása külön kikapcsolható, a főmenüben és a játék fejlécében is („123” és az emberke ikon). A „Sok!” és a győzelem bemondása (a győztes nevével) mindig szól.
 - **Körbe**: a következő játékos és a célszáma.
 
 ## Statisztika
