@@ -413,13 +413,16 @@ function announce(events, match) {
       } else if (c.mode === 'clock') {
         const t = clockTarget(match, ev.next);
         audio.speak(names ? `${name(ev.next)} jön, célszám: ${t}` : `Célszám: ${t}`);
+      } else if (c.mode === 'cricket' && ev.score === 0) {
+        // Cricket: 0 pontot nem mondunk, csak a következő játékost (ha kérted)
+        if (names) audio.speak(`${name(ev.next)} jön!`);
       } else {
-        // 501/301 és Cricket: a kör eredménye mindig, 0 is
+        // 501/301: a kör eredménye mindig, 0 is; Cricket: ha nem 0
         audio.speak(names ? `${ev.score},${nextUp(ev.next)}` : `${ev.score}`);
       }
     } else if (ev.type === 'legWon' || ev.type === 'matchWon') {
       audio.fanfare();
-      const pre = (isX01(c.mode) || c.mode === 'cricket') ? `${ev.score}, ` : '';
+      const pre = (isX01(c.mode) || (c.mode === 'cricket' && ev.score > 0)) ? `${ev.score}, ` : '';
       const what = ev.setWon ? 'szettet' : 'leget';
       let text;
       if (ev.type === 'matchWon') text = names ? `${pre}${name(ev.player)} nyert! Gratulálok!` : `${pre}meccs vége! Gratulálok!`;
