@@ -40,6 +40,8 @@ Játékosonként, meccsről meccsre megmarad:
 - **Cricket**: MPR, legtöbb pont egy játék végén.
 - **Minden módban**: nyert meccsek és legek.
 
+Játékost a Statisztika oldalon a ceruza ikonnal lehet átnevezni. A statisztika a játékos azonosítójához tartozik, nem a nevéhez, ezért átnevezéskor megmarad.
+
 Az adatok a böngészőben tárolódnak (localStorage). A Statisztika oldalon fájlba menthetők és visszatölthetők.
 
 ## Futtatás

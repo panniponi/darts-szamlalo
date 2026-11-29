@@ -26,6 +26,7 @@ const ICONS = {
   plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
   names: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
   namesOff: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="17" x2="22" y1="8" y2="13"/><line x1="22" x2="17" y1="8" y2="13"/>',
+  pencil: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
   trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
 };
 const icon = (name) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
@@ -378,7 +379,7 @@ function renderStats() {
       ]);
     }
     return `<section class="glass ${idx % 2 ? 'kek' : ''}">
-      <div class="row between"><h2>${esc(p.name)}</h2><button class="icon-btn" data-action="del-player" data-id="${p.id}" aria-label="${esc(p.name)} törlése">${icon('trash')}</button></div>
+      <div class="row between"><h2>${esc(p.name)}</h2><div class="row"><button class="icon-btn" data-action="rename-player" data-id="${p.id}" aria-label="${esc(p.name)} átnevezése">${icon('pencil')}</button><button class="icon-btn" data-action="del-player" data-id="${p.id}" aria-label="${esc(p.name)} törlése">${icon('trash')}</button></div></div>
       <div class="tiles">${tiles.join('')}</div>
     </section>`;
   }).join('');
@@ -623,6 +624,31 @@ $app.addEventListener('click', (e) => {
       break;
     case 'stats': state.screen = 'stats'; render(); break;
     case 'stats-tab': state.statsTab = el.dataset.v; render(); break;
+    case 'rename-player': {
+      // A statisztika a játékos azonosítójához tartozik, nem a nevéhez, ezért átnevezéskor megmarad.
+      const id = el.dataset.id;
+      const all = players();
+      const p = all.find((x) => x.id === id);
+      if (!p) break;
+      const input = prompt('Új név:', p.name);
+      if (input === null) break;
+      const name = input.trim().replace(/\s+/g, ' ').slice(0, 20);
+      if (!name || name === p.name) break;
+      if (all.some((x) => x.id !== id && x.name.toLowerCase() === name.toLowerCase())) {
+        alert(`Már van ${name} nevű játékos.`);
+        break;
+      }
+      p.name = name;
+      store.setPlayers(all);
+      // A félbehagyott meccsben is az új név szóljon
+      if (state.game) {
+        state.game.config.players.forEach((gp) => { if (gp.id === id) gp.name = name; });
+        persistGame();
+      }
+      toast(`Átnevezve: ${name}`);
+      render();
+      break;
+    }
     case 'del-player': {
       const id = el.dataset.id;
       if (!confirm(`Törlöd ${playerName(id)} játékost? A statisztikája is eltűnik a listából.`)) return;
