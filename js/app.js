@@ -1,6 +1,6 @@
 import {
   replay, dartLabel, suggestCheckout, clockTarget, isX01, statGroup,
-  CRICKET_TARGETS, CLOCK_TARGETS, MODE_LABELS,
+  CRICKET_TARGETS, clockTargets, MODE_LABELS,
 } from './engine.js';
 import * as audio from './audio.js';
 import { store, uid } from './storage.js';
@@ -155,7 +155,15 @@ function renderSetup() {
             <button class="seg ${settings.doubleOut ? 'on' : ''}" data-action="out" data-v="1">Dupla</button>
           </div>` : ''}
         ${settings.mode === 'cricket' ? '<p class="hint">15–20 és Bull. Lezárás után pontot gyűjtesz, amíg más nem zárta le. Az nyer, aki mindent lezárt, és nincs kevesebb pontja senkinél.</p>' : ''}
-        ${settings.mode === 'clock' ? '<p class="hint">1-től 20-ig, a végén 25 (Bull is jó). Dupla 1, tripla 2 számot ugrik, de a 25-öt mindenképp el kell találni.</p>' : ''}
+        ${settings.mode === 'clock' ? `
+          <p class="label">Befejezés</p>
+          <div class="segs">
+            <button class="seg ${!settings.clockBull ? 'on' : ''}" data-action="clock-end" data-v="0">Csak 25</button>
+            <button class="seg ${settings.clockBull ? 'on' : ''}" data-action="clock-end" data-v="1">25 és 50</button>
+          </div>
+          <p class="hint">${settings.clockBull
+            ? '1-től 20-ig, utána 25, a végén 50 (Bull). Dupla 1, tripla 2 számot ugrik. A 25 kihagyható (a Bull rögtön jó), az 50 nem.'
+            : '1-től 20-ig, a végén 25 (a Bull is jó). Dupla 1, tripla 2 számot ugrik, de a 25-öt mindenképp el kell találni.'}</p>` : ''}
         <p class="label">Bemondás</p>
         <button class="switch-row" data-action="toggle-scores" role="switch" aria-checked="${settings.sayScores}">
           <span>Pontok bemondása</span>
@@ -220,8 +228,9 @@ function renderBoard(match) {
     if (c.mode === 'clock') {
       const t = clockTarget(match, i);
       big = t === null ? '✓' : t;
-      const done = Math.min(leg.pos[i], CLOCK_TARGETS.length);
-      sub = `<span class="bar"><span style="width:${(done / CLOCK_TARGETS.length) * 100}%"></span></span>`;
+      const total = clockTargets(c).length;
+      const done = Math.min(leg.pos[i], total);
+      sub = `<span class="bar"><span style="width:${(done / total) * 100}%"></span></span>`;
     } else big = leg.remaining[i];
     return `<div class="pcard ${i === leg.current ? 'cur' : ''}">
       <div class="row between"><span class="nm">${esc(p.name)}</span>${legsBadge(match, i)}</div>
@@ -231,6 +240,22 @@ function renderBoard(match) {
   }).join('')}</div>`;
 }
 
+// Körbe: a számok helyett csak a célszám (szimpla, dupla, tripla) és az X (a kör maradéka mellé).
+function clockPad(target, g) {
+  let keys;
+  if (target === 50) keys = [['Bull', 25, 2]];
+  else if (target === 25) keys = [['25', 25, 1], ['Bull', 25, 2]];
+  else keys = [[`${target}`, target, 1], [`D${target}`, target, 2], [`T${target}`, target, 3]];
+  return `
+    <div class="pad clock" style="--n:${keys.length + 1}">
+      ${keys.map(([label, seg, mult]) => `<button class="key target" data-action="cdart" data-seg="${seg}" data-mult="${mult}">${label}</button>`).join('')}
+      <button class="key" data-action="rest" aria-label="A kör maradéka mellé, jön a következő">X</button>
+    </div>
+    <div class="pad bottom clock-bottom">
+      <button class="key word undo" data-action="undo" ${g.throws.length ? '' : 'disabled'}>${icon('undo')}Vissza</button>
+    </div>`;
+}
+
 function renderGame() {
   const g = state.game;
   const { match } = replay(g.config, g.throws);
@@ -238,7 +263,7 @@ function renderGame() {
   const leg = match.leg;
   const cur = leg.current;
   const legInfo = (c.legsPerSet > 1 || c.setsToWin > 1) ? ` · ${match.legNo + 1}. leg` : '';
-  const sub = isX01(c.mode) ? (c.doubleOut ? 'Dupla kiszálló' : 'Sima kiszálló') : '';
+  const sub = isX01(c.mode) ? (c.doubleOut ? 'Dupla kiszálló' : 'Sima kiszálló') : c.mode === 'clock' ? (c.clockBull ? 'Vége: 25 és 50' : 'Vége: 25') : '';
 
   let hint = '';
   if (isX01(c.mode) && !match.finished) {
@@ -272,8 +297,7 @@ function renderGame() {
   const target = isClock ? clockTarget(match, cur) : null;
   const numBtn = (n) => {
     const dim = isCr && n < 15;
-    const off = isClock && n !== target; // Körbe: csak a célszám írható be
-    return `<button class="key ${dim ? 'dim' : ''} ${isClock && n === target ? 'target' : ''}" data-action="dart" data-seg="${n}" ${off ? 'disabled' : ''}>${n}</button>`;
+    return `<button class="key ${dim ? 'dim' : ''}" data-action="dart" data-seg="${n}">${n}</button>`;
   };
 
   $app.innerHTML = `
@@ -295,19 +319,20 @@ function renderGame() {
             ${hint}
           </div>
         </section>
+        ${isClock ? clockPad(target, g) : `
         <div class="pad ${isCr ? 'six' : ''}">
           ${(isCr ? [15, 16, 17, 18, 19, 20] : Array.from({ length: 20 }, (_, i) => i + 1)).map(numBtn).join('')}
         </div>
         <div class="pad bottom">
-          <button class="key ${isClock && target === 25 ? 'target' : ''}" data-action="dart" data-seg="25" ${state.mult === 3 || (isClock && target !== 25) ? 'disabled' : ''}>25</button>
-          <button class="key ${isClock && target === 25 ? 'target' : ''}" data-action="bull" ${isClock && target !== 25 ? 'disabled' : ''}>Bull</button>
+          <button class="key" data-action="dart" data-seg="25" ${state.mult === 3 ? 'disabled' : ''}>25</button>
+          <button class="key" data-action="bull">Bull</button>
           <button class="key" data-action="miss" aria-label="Mellé, 0 pont">0</button>
           <button class="key word undo" data-action="undo" ${g.throws.length ? '' : 'disabled'}>${icon('undo')}Vissza</button>
         </div>
         <div class="mults">
           <button class="mkey ${state.mult === 2 ? 'on' : ''}" data-action="mult" data-v="2">Dupla</button>
-          <button class="mkey ${state.mult === 3 ? 'on' : ''}" data-action="mult" data-v="3" ${isClock && target === 25 ? 'disabled' : ''}>Tripla</button>
-        </div>
+          <button class="mkey ${state.mult === 3 ? 'on' : ''}" data-action="mult" data-v="3">Tripla</button>
+        </div>`}
       </div>
     </div>
     ${match.finished && !state.overlayClosed ? renderWinOverlay(match) : ''}`;
@@ -493,13 +518,30 @@ function throwDart(d) {
   render();
 }
 
+// X: a kör hátralévő nyilai mellé mennek, és jön a következő játékos
+function throwRest() {
+  const g = state.game;
+  const { match } = replay(g.config, g.throws);
+  if (match.finished) return;
+  const left = 3 - match.leg.turn.length;
+  for (let i = 0; i < left; i++) g.throws.push({ seg: 0, mult: 0, rest: true });
+  state.mult = 1;
+  const after = replay(g.config, g.throws);
+  persistGame();
+  announce(after.lastEvents, after.match);
+  render();
+}
+
 function undo() {
   const g = state.game;
   if (!g.throws.length) return;
   const wasFinished = replay(g.config, g.throws).match.finished;
   // A bot dobásait is visszavesszük, egészen az utolsó emberi nyílig (azt is).
   while (g.throws.length && g.throws[g.throws.length - 1].bot) g.throws.pop();
-  if (g.throws.length) g.throws.pop();
+  // Az X egyszerre több nyilat írt be: azokat együtt vesszük vissza.
+  if (g.throws.length && g.throws[g.throws.length - 1].rest) {
+    while (g.throws.length && g.throws[g.throws.length - 1].rest) g.throws.pop();
+  } else if (g.throws.length) g.throws.pop();
   state.mult = 1;
   persistGame();
   if (wasFinished) syncHistory(replay(g.config, g.throws).match);
@@ -514,6 +556,7 @@ function startGame(playerIds) {
     doubleOut: isX01(settings.mode) ? !!settings.doubleOut : false,
     legsPerSet: settings.legsPerSet,
     setsToWin: settings.setsToWin,
+    clockBull: settings.mode === 'clock' ? !!settings.clockBull : false,
     players: playerIds.map((id) => (isBot(id)
       ? { id, name: botName(id), bot: id.split(':')[1] }
       : { id, name: all.find((p) => p.id === id)?.name ?? '?' })),
@@ -561,6 +604,9 @@ $app.addEventListener('click', (e) => {
     }
     case 'bull': throwDart({ seg: 25, mult: 2 }); break;
     case 'miss': throwDart({ seg: 0, mult: 0 }); break;
+    case 'cdart': throwDart({ seg: Number(el.dataset.seg), mult: Number(el.dataset.mult) }); break;
+    case 'rest': throwRest(); break;
+    case 'clock-end': settings.clockBull = el.dataset.v === '1'; saveSettings(); render(); break;
     case 'undo': state.overlayClosed = false; undo(); break;
     case 'mult': state.mult = state.mult === Number(el.dataset.v) ? 1 : Number(el.dataset.v); render(); break;
     case 'mode': settings.mode = el.dataset.v; saveSettings(); render(); break;
@@ -614,6 +660,7 @@ $app.addEventListener('click', (e) => {
       settings.doubleOut = g.config.doubleOut;
       settings.legsPerSet = g.config.legsPerSet;
       settings.setsToWin = g.config.setsToWin;
+      settings.clockBull = !!g.config.clockBull;
       settings.selected = ids.slice();
       saveSettings();
       startGame(ids);

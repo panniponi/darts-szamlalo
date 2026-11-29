@@ -6,7 +6,7 @@ Magyar nyelvű darts pontszámláló webapp hangos bemondással. Telefonon vagy 
 
 - **501 / 301**: sima vagy dupla kiszálló. Túldobásnál (bust) bemondja, hogy „Sok!”, és figyelmeztető hangot ad. A kiszálló-javaslat csak a képernyőn látszik.
 - **Cricket**: 15–20 és Bull. Ha egy számot háromszor eltaláltál, onnantól minden újabb találat pontot ér, amíg minden játékos le nem zárta. Az nyer, aki mindent lezárt, és nincs kevesebb pontja senkinél (egyenlő pontnál is nyer). A külső 25 egy, a Bull két találat.
-- **Körbe**: 1-től 20-ig, a végén 25 (a Bull is jó). Csak a célszám találata számít. A dupla 1, a tripla 2 számot ugrik, de a 25-öt mindenképp el kell találni.
+- **Körbe**: 1-től 20-ig, a végén választhatóan **csak 25** (a Bull is jó, de a 25-öt el kell találni) vagy **25 és 50** (a 25 kihagyható, a Bull rögtön jó; az 50-et el kell találni). Csak a célszám találata számít. A dupla 1, a tripla 2 számot ugrik. Beíráshoz csak a célszám gombjai vannak (pl. 1, D1, T1), és az X, amely a kör maradékát mellének veszi, és jön a következő játékos.
 - **Leg / szett**: választható, alapból egy játék.
 
 ## Botok
@@ -30,7 +30,7 @@ A bot magától dob, kb. 1 mp-enként egy nyilat. A Vissza gomb a bot dobásait 
 - **501/301**: a kör összege és a következő játékos (pl. „140. Bence jön!”).
 - **Cricket**: a kör pontja, ha nem 0, és a következő játékos. Ha egy számot mindenki lezárt, bemondja, hogy pl. „20 kiment!”.
 - **Kapcsolók:** a pontok és a nevek bemondása külön kikapcsolható, a főmenüben és a játék fejlécében is („123” és az emberke ikon). A „Sok!” és a győzelem bemondása (a győztes nevével) mindig szól.
-- **Körbe**: a következő játékos és a célszáma. A célszám bemondása kikapcsolható (főmenü, Körbe módnál; játék közben a céltábla ikon). Beírni csak a célszámot lehet (szimpla, dupla, tripla), meg a 0-t.
+- **Körbe**: a következő játékos és a célszáma. A célszám bemondása kikapcsolható (főmenü, Körbe módnál; játék közben a céltábla ikon).
 
 ## Statisztika
 

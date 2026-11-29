@@ -53,7 +53,7 @@ const URL = process.env.APP_URL || 'http://localhost:8765/';
   console.log('cricket kiment:', await said());
 
   await newGame('clock');
-  await dart(1, 3); await dart(4); await miss();
+  await page.click('text=T1'); await page.click('[data-action=cdart] >> nth=0'); await page.click('[data-action=rest]');
   console.log('körbe:', await said());
   await page.screenshot({ path: `${OUT}/4-korbe.png` });
 

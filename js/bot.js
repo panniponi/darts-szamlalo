@@ -1,6 +1,6 @@
 // Bot játékos: célpontot választ, majd egy valódi táblamodellre "dob" szórással.
 
-import { suggestCheckout, isX01, CRICKET_TARGETS, CLOCK_TARGETS } from './engine.js';
+import { suggestCheckout, isX01, CRICKET_TARGETS, clockTargets } from './engine.js';
 
 // A szórás (mm) a 3 nyilas átlagra hangolva: kb. 20 / 42 / 60 / 71.
 export const BOT_LEVELS = [
@@ -100,8 +100,8 @@ export function chooseAim(match, levelKey) {
   }
 
   // Körbe
-  const target = CLOCK_TARGETS[leg.pos[p]];
-  if (target === 25) return { seg: 25, mult: 2 };
+  const target = clockTargets(c)[leg.pos[p]];
+  if (target === 25 || target === 50) return { seg: 25, mult: 2 };
   return { seg: target, mult: strong ? 3 : 1 };
 }
 

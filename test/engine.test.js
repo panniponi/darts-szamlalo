@@ -125,3 +125,26 @@ test('cricket: "kiment" esemény, amikor mindenki lezárta', () => {
   r = replay(cfg('cricket'), [T20, MISS, MISS, S(20, 2), S(20), S(20), MISS, MISS, MISS, S(20)]);
   assert.ok(!r.lastEvents.some((e) => e.type === 'closed')); // már halott számra nem újra
 });
+
+test('körbe 25 és 50: a 25 kihagyható, az 50 nem', () => {
+  const c50 = cfg('clock', { clockBull: true });
+  const t = [];
+  for (let s = 1; s <= 19; s++) t.push(S(s), MISS, MISS, MISS, MISS, MISS);
+  // 20 után a 25 jön
+  let r = replay(c50, [...t, S(20)]);
+  assert.equal(clockTarget(r.match, 0), 25);
+  // 25 találat -> 50 a cél, a 25-ös dobás már nem nyer
+  r = replay(c50, [...t, S(20), S(25)]);
+  assert.equal(clockTarget(r.match, 0), 50);
+  r = replay(c50, [...t, S(20), S(25), S(25)]);
+  assert.equal(r.match.finished, false);
+  // 50 (Bull) -> nyer
+  r = replay(c50, [...t, S(20), S(25), S(25, 2)]);
+  assert.equal(r.lastEvents[0].type, 'matchWon');
+  // 25 kihagyható: 25-ös célnál a Bull rögtön nyer
+  r = replay(c50, [...t, S(20), S(25, 2)]);
+  assert.equal(r.lastEvents[0].type, 'matchWon');
+  // dupla 20 átugorja a 25-öt, de az 50-et nem
+  r = replay(c50, [...t, S(20, 3)]);
+  assert.equal(clockTarget(r.match, 0), 50);
+});

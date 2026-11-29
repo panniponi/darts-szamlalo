@@ -4,6 +4,12 @@
 
 export const CRICKET_TARGETS = [20, 19, 18, 17, 16, 15, 25];
 export const CLOCK_TARGETS = [...Array.from({ length: 20 }, (_, i) => i + 1), 25];
+export const CLOCK_TARGETS_50 = [...CLOCK_TARGETS, 50];
+
+// Körbe: a "50" (Bull) a végén választható. Ha kell, a 25 kihagyható, az 50 nem.
+export function clockTargets(config) {
+  return config.clockBull ? CLOCK_TARGETS_50 : CLOCK_TARGETS;
+}
 
 export const MODE_LABELS = { 501: '501', 301: '301', cricket: 'Cricket', clock: 'Körbe' };
 
@@ -267,16 +273,25 @@ function applyClock(m, d, events) {
   const st = m.stats[p];
   st.darts++;
   leg.turn.push(d);
-  const last = CLOCK_TARGETS.length - 1; // a 25 indexe
-  const target = CLOCK_TARGETS[leg.pos[p]];
-  if (d.seg === target) {
-    if (target === 25) {
-      leg.pos[p] = CLOCK_TARGETS.length;
-      winLeg(m, events, p, {});
-      return;
-    }
-    // dupla 1-et, tripla 2-t ugrik át, de a 25-öt mindenképp el kell találni
+  const targets = clockTargets(m.config);
+  const last = targets.length - 1; // a kötelező utolsó cél (25, vagy 50) indexe
+  const target = targets[leg.pos[p]];
+  const isBull = d.seg === 25 && d.mult === 2;
+  let finished = false;
+  if (target === 50) {
+    finished = isBull;
+  } else if (target === 25) {
+    if (!m.config.clockBull) finished = d.seg === 25; // csak 25 kell: a Bull is jó
+    else if (isBull) finished = true; // 25 kihagyva, az 50 megvan
+    else if (d.seg === 25) leg.pos[p] = last; // 25 megvan, jön az 50
+  } else if (d.seg === target) {
+    // dupla 1-et, tripla 2-t ugrik át, de az utolsó célt mindenképp el kell találni
     leg.pos[p] = Math.min(leg.pos[p] + d.mult, last);
+  }
+  if (finished) {
+    leg.pos[p] = targets.length;
+    winLeg(m, events, p, {});
+    return;
   }
   if (leg.turn.length >= 3) endTurn(m, events, {});
 }
@@ -300,6 +315,7 @@ export function replay(config, throws) {
 }
 
 export function clockTarget(m, p) {
+  const targets = clockTargets(m.config);
   const pos = m.leg.pos[p];
-  return pos >= CLOCK_TARGETS.length ? null : CLOCK_TARGETS[pos];
+  return pos >= targets.length ? null : targets[pos];
 }
