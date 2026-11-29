@@ -10,6 +10,32 @@ const $toast = document.getElementById('toast');
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// Lucide ikonok (1,75 px vonal), a panniponi rendszer szerint emoji helyett.
+const ICONS = {
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  sound: '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/>',
+  mute: '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/>',
+  back: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
+  chart: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+  trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
+  shuffle: '<path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-7.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+};
+const icon = (name) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+
+function brandHeader(who, title, actions) {
+  return `<header class="top">
+    <img src="icons/jel.svg" alt="panniponi">
+    <div><span class="who">${who}</span><b>${title}</b></div>
+    <div class="actions">${actions}</div>
+  </header>`;
+}
+
+const soundBtn = () => `<button class="icon-btn" data-action="toggle-sound" aria-label="${settings.sound ? 'Hang kikapcsolása' : 'Hang bekapcsolása'}">${icon(settings.sound ? 'sound' : 'mute')}</button>`;
+
 const settings = Object.assign({ sound: true, mode: '501', doubleOut: true, legsPerSet: 1, setsToWin: 1, selected: [] }, store.settings());
 audio.setEnabled(settings.sound);
 
@@ -46,57 +72,54 @@ function renderSetup() {
       <button class="round" data-action="step" data-k="${key}" data-d="1" aria-label="több">+</button>
     </div>`;
   const resume = state.game ? `
-    <section class="card resume">
-      <div><b>Folyamatban lévő meccs</b><br><span class="muted">${esc(MODE_LABELS[state.game.config.mode])} · ${state.game.config.players.map((p) => esc(p.name)).join(', ')}</span></div>
-      <div class="row">
-        <button class="btn primary" data-action="resume">Folytatás</button>
-        <button class="btn ghost" data-action="discard">Elvetés</button>
+    <section class="glass resume">
+      <p class="label">Félbehagyott meccs</p>
+      <b>${esc(MODE_LABELS[state.game.config.mode])} · ${state.game.config.players.map((p) => esc(p.name)).join(', ')}</b>
+      <div class="row" style="margin-top:14px">
+        <button class="btn grad" data-action="resume">Folytatás</button>
+        <button class="btn" data-action="discard">Elvetés</button>
       </div>
     </section>` : '';
 
   $app.innerHTML = `
-    <header class="topbar">
-      <h1>🎯 Darts</h1>
-      <div class="row">
-        <button class="icon-btn" data-action="toggle-sound" aria-label="Hang">${settings.sound ? '🔊' : '🔇'}</button>
-        <button class="btn ghost small" data-action="stats">Statisztika</button>
-      </div>
-    </header>
+    ${brandHeader('panniponi · mini-app', 'Darts számláló',
+      `${soundBtn()}<button class="icon-btn" data-action="stats" aria-label="Statisztika">${icon('chart')}</button>`)}
     <div class="page">
+      <span class="pill">Pontszámláló hanggal</span>
+      <h1>Te dobsz, <span>én számolok</span></h1>
       ${resume}
-      <section class="card">
-        <h2>Játékosok</h2>
-        <p class="muted small">Koppints a nevekre a dobási sorrendben.</p>
+      <section class="glass">
+        <p class="label">Játékosok, dobási sorrendben</p>
         <div class="chips">
           ${all.length ? all.map((p) => {
             const i = sel.indexOf(p.id);
             return `<button class="chip ${i >= 0 ? 'on' : ''}" data-action="pick" data-id="${p.id}">${i >= 0 ? `<i>${i + 1}</i>` : ''}${esc(p.name)}</button>`;
-          }).join('') : '<span class="muted small">Még nincs mentett játékos.</span>'}
+          }).join('') : '<span class="muted small">Még nincs mentett játékos. Írd be az első nevet.</span>'}
         </div>
         <form class="add-row" data-action="add-player">
           <input id="newName" type="text" placeholder="Új játékos neve" maxlength="20" autocomplete="off" enterkeyhint="done">
           <button class="btn" type="submit">Hozzáad</button>
         </form>
-        ${sel.length > 1 ? `<div class="row between"><span class="muted small">Sorrend: ${sel.map((id) => esc(playerName(id))).join(' → ')}</span><button class="btn ghost small" data-action="shuffle">Keverés</button></div>` : ''}
+        ${sel.length > 1 ? `<div class="row between order"><span>${sel.map((id) => esc(playerName(id))).join(' → ')}</span><button class="btn small" data-action="shuffle">${icon('shuffle')}Keverés</button></div>` : ''}
       </section>
 
-      <section class="card">
-        <h2>Játékmód</h2>
+      <section class="glass kek">
+        <p class="label">Játékmód</p>
         <div class="segs">${['501', '301', 'cricket', 'clock'].map(modeBtn).join('')}</div>
         ${isX01(settings.mode) ? `
-          <h3>Kiszálló</h3>
+          <p class="label">Kiszálló</p>
           <div class="segs">
             <button class="seg ${!settings.doubleOut ? 'on' : ''}" data-action="out" data-v="0">Sima</button>
             <button class="seg ${settings.doubleOut ? 'on' : ''}" data-action="out" data-v="1">Dupla</button>
           </div>` : ''}
-        ${settings.mode === 'cricket' ? '<p class="muted small">15–20 és Bull. Lezárás után pontot gyűjtesz, amíg más nem zárta le. Az nyer, aki mindent lezárt, és nincs kevesebb pontja senkinél.</p>' : ''}
-        ${settings.mode === 'clock' ? '<p class="muted small">1-től 20-ig, a végén 25 (Bull is jó). Dupla 1, tripla 2 számot ugrik, de a 25-öt mindenképp el kell találni.</p>' : ''}
-        <h3>Leg / szett <span class="muted small">(nem kötelező)</span></h3>
+        ${settings.mode === 'cricket' ? '<p class="hint">15–20 és Bull. Lezárás után pontot gyűjtesz, amíg más nem zárta le. Az nyer, aki mindent lezárt, és nincs kevesebb pontja senkinél.</p>' : ''}
+        ${settings.mode === 'clock' ? '<p class="hint">1-től 20-ig, a végén 25 (Bull is jó). Dupla 1, tripla 2 számot ugrik, de a 25-öt mindenképp el kell találni.</p>' : ''}
+        <p class="label">Leg / szett · nem kötelező</p>
         ${stepper('legsPerSet', 'Nyert leg egy szetthez')}
         ${stepper('setsToWin', 'Nyert szett a meccshez')}
       </section>
 
-      <button class="btn primary big" data-action="start" ${sel.length ? '' : 'disabled'}>Indulás</button>
+      <button class="btn grad big" data-action="start" ${sel.length ? '' : 'disabled'}>Indulás</button>
     </div>`;
 }
 
@@ -147,7 +170,7 @@ function renderBoard(match) {
     return `<div class="pcard ${i === leg.current ? 'cur' : ''}">
       <div class="row between"><span class="nm">${esc(p.name)}</span>${legsBadge(match, i)}</div>
       <div class="score">${c.mode === 'clock' ? '<small>cél</small> ' : ''}${big}</div>
-      <div class="muted small">${sub}</div>
+      <div class="sub">${sub}</div>
     </div>`;
   }).join('')}</div>`;
 }
@@ -164,12 +187,15 @@ function renderGame() {
   let hint = '';
   if (isX01(c.mode) && !match.finished) {
     const co = suggestCheckout(leg.remaining[cur], 3 - leg.turn.length, c.doubleOut);
-    if (co) hint = `<div class="checkout">Kiszálló: <b>${co.join(' · ')}</b></div>`;
+    if (co) hint = `<span class="dim">kiszálló: <b>${co.join(' ')}</b></span>`;
   }
-  if (c.mode === 'clock' && !match.finished) hint = `<div class="checkout">Célszám: <b>${clockTarget(match, cur)}</b></div>`;
 
   const turnSum = isX01(c.mode) ? leg.turnStart - leg.remaining[cur] : c.mode === 'cricket' ? leg.turnPoints : null;
-  const slots = [0, 1, 2].map((k) => `<span class="slot ${leg.turn[k] ? 'filled' : ''}">${leg.turn[k] ? dartLabel(leg.turn[k]) : ''}</span>`).join('');
+  const darts = [0, 1, 2].map((k) => `<span class="d ${leg.turn[k] ? '' : 'empty'}">${leg.turn[k] ? dartLabel(leg.turn[k]) : '–'}</span>`).join('');
+  let bigLabel; let bigValue;
+  if (isX01(c.mode)) { bigLabel = 'marad'; bigValue = leg.remaining[cur]; }
+  else if (c.mode === 'cricket') { bigLabel = 'pont'; bigValue = leg.points[cur]; }
+  else { bigLabel = 'célszám'; bigValue = clockTarget(match, cur) ?? '✓'; }
   const isCr = c.mode === 'cricket';
   const isClock = c.mode === 'clock';
   const target = isClock ? clockTarget(match, cur) : null;
@@ -179,19 +205,24 @@ function renderGame() {
   };
 
   $app.innerHTML = `
-    <header class="topbar game">
-      <button class="icon-btn" data-action="quit" aria-label="Kilépés">✕</button>
-      <div class="title">${esc(MODE_LABELS[c.mode])}${sub ? ` <span class="muted small">${sub}</span>` : ''}<span class="muted small">${legInfo}</span></div>
-      <button class="icon-btn" data-action="toggle-sound" aria-label="Hang">${settings.sound ? '🔊' : '🔇'}</button>
-    </header>
+    ${brandHeader(`panniponi · darts${legInfo}`, `${esc(MODE_LABELS[c.mode])}${sub ? ` · ${sub}` : ''}`,
+      `${soundBtn()}<button class="icon-btn" data-action="quit" aria-label="Kilépés a főmenübe">${icon('x')}</button>`)}
     <div class="game-layout">
       <div class="board">${renderBoard(match)}</div>
       <div class="controls">
-        <div class="turn">
-          <div class="who">${esc(c.players[cur].name)} <span class="muted small">dob</span></div>
-          <div class="slots">${slots}${turnSum !== null ? `<span class="sum">${turnSum}</span>` : ''}</div>
-        </div>
-        ${hint}
+        <section class="turncard" aria-live="polite">
+          <div class="tc-main">
+            <span class="tc-label">dob</span>
+            <span class="tc-name">${esc(c.players[cur].name)}</span>
+            <span class="tc-label">${bigLabel}</span>
+            <span class="tc-big">${bigValue}</span>
+          </div>
+          <div class="term">
+            <div class="darts">${darts}</div>
+            ${turnSum !== null ? `<span class="run">= ${turnSum}</span>` : ''}
+            ${hint}
+          </div>
+        </section>
         <div class="mults">
           <button class="mkey ${state.mult === 2 ? 'on' : ''}" data-action="mult" data-v="2">Dupla</button>
           <button class="mkey ${state.mult === 3 ? 'on' : ''}" data-action="mult" data-v="3">Tripla</button>
@@ -202,8 +233,8 @@ function renderGame() {
         <div class="pad bottom">
           <button class="key ${isClock && target !== 25 ? 'dim' : ''} ${isClock && target === 25 ? 'target' : ''}" data-action="dart" data-seg="25" ${state.mult === 3 ? 'disabled' : ''}>25</button>
           <button class="key ${isClock && target !== 25 ? 'dim' : ''} ${isClock && target === 25 ? 'target' : ''}" data-action="bull">Bull</button>
-          <button class="key miss" data-action="miss">Mellé</button>
-          <button class="key undo" data-action="undo" ${g.throws.length ? '' : 'disabled'}>↶ Vissza</button>
+          <button class="key word" data-action="miss">Mellé</button>
+          <button class="key word undo" data-action="undo" ${g.throws.length ? '' : 'disabled'}>${icon('undo')}Vissza</button>
         </div>
       </div>
     </div>
@@ -227,14 +258,14 @@ function renderWinOverlay(match) {
   const heads = isX01(c.mode) ? ['Átlag', 'Legjobb kör', 'Kiszálló'] : c.mode === 'cricket' ? ['MPR', 'Pont'] : ['Nyíl'];
   return `
     <div class="overlay">
-      <div class="sheet">
-        <div class="trophy">🏆</div>
-        <h2>${esc(c.players[match.winner].name)} nyert!</h2>
+      <div class="sheet glass">
+        <div class="icon-frame">${icon('trophy')}</div>
+        <h1><span>${esc(c.players[match.winner].name)}</span> nyert!</h1>
         <table class="mini"><tr><th></th>${heads.map((h) => `<th>${h}</th>`).join('')}</tr>${matchSummaryRows(match)}</table>
-        <button class="btn primary big" data-action="rematch">Visszavágó</button>
+        <button class="btn grad big" data-action="rematch">Visszavágó</button>
         <div class="row">
-          <button class="btn ghost" data-action="undo">↶ Utolsó dobás vissza</button>
-          <button class="btn ghost" data-action="home">Főmenü</button>
+          <button class="btn" data-action="undo">${icon('undo')}Utolsó dobás vissza</button>
+          <button class="btn" data-action="home">Főmenü</button>
         </div>
       </div>
     </div>`;
@@ -265,7 +296,7 @@ function renderStats() {
   const all = players();
   const tile = (label, value) => `<div class="tile"><span>${label}</span><b>${value}</b></div>`;
   const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '–');
-  const cards = all.map((p) => {
+  const cards = all.map((p, idx) => {
     const a = aggregate(p.id, tab);
     let tiles = [tile('Meccs', `${a.wins}/${a.matches}`), tile('Leg', `${a.legsWon}/${a.legsPlayed}`)];
     if (tab === 'x01') {
@@ -282,30 +313,27 @@ function renderStats() {
         tile('Legtöbb pont (játék végén)', a.matches ? a.highCricket : '–'),
       ]);
     }
-    return `<section class="card">
-      <div class="row between"><h2>${esc(p.name)}</h2><button class="btn ghost small" data-action="del-player" data-id="${p.id}">Törlés</button></div>
+    return `<section class="glass ${idx % 2 ? 'kek' : ''}">
+      <div class="row between"><h2>${esc(p.name)}</h2><button class="icon-btn" data-action="del-player" data-id="${p.id}" aria-label="${esc(p.name)} törlése">${icon('trash')}</button></div>
       <div class="tiles">${tiles.join('')}</div>
     </section>`;
   }).join('');
 
   $app.innerHTML = `
-    <header class="topbar">
-      <button class="icon-btn" data-action="home" aria-label="Vissza">←</button>
-      <h1>Statisztika</h1>
-      <span></span>
-    </header>
+    ${brandHeader('panniponi · darts', 'Statisztika',
+      `<button class="icon-btn" data-action="home" aria-label="Vissza">${icon('back')}</button>`)}
     <div class="page">
       <div class="segs">
         ${[['x01', '501 / 301'], ['cricket', 'Cricket'], ['clock', 'Körbe']].map(([k, l]) => `<button class="seg ${tab === k ? 'on' : ''}" data-action="stats-tab" data-v="${k}">${l}</button>`).join('')}
       </div>
-      ${tab === 'x01' ? '<p class="muted small">A kiszállási arány: sikeres kiszállók / kiszállóra dobott nyilak.</p>' : ''}
+      ${tab === 'x01' ? '<p class="hint" style="margin:0">Kiszállási arány: sikeres kiszállók / kiszállóra dobott nyilak.</p>' : ''}
       ${cards || '<p class="muted">Még nincs játékos.</p>'}
-      <section class="card">
-        <h2>Adatok mentése</h2>
-        <p class="muted small">A játékosok és a statisztika csak ezen a telefonon, ebben a böngészőben vannak. Időnként mentsd le fájlba.</p>
+      <section class="glass">
+        <p class="label">Adatok mentése</p>
+        <p class="hint" style="margin:0 0 14px">A játékosok és a statisztika csak ezen a telefonon, ebben a böngészőben vannak. Időnként mentsd le fájlba.</p>
         <div class="row">
-          <button class="btn" data-action="export">Mentés fájlba</button>
-          <label class="btn ghost">Betöltés fájlból<input type="file" accept="application/json,.json" data-action="import" hidden></label>
+          <button class="btn" data-action="export">${icon('download')}Mentés fájlba</button>
+          <label class="btn">${icon('upload')}Betöltés fájlból<input type="file" accept="application/json,.json" data-action="import" hidden></label>
         </div>
       </section>
     </div>`;
