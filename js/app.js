@@ -27,6 +27,7 @@ const ICONS = {
   names: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
   namesOff: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="17" x2="22" y1="8" y2="13"/><line x1="22" x2="17" y1="8" y2="13"/>',
   pencil: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
+  target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
   trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
 };
 const icon = (name) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
@@ -42,9 +43,10 @@ function brandHeader(who, title, actions) {
 const soundBtn = () => `<button class="icon-btn" data-action="toggle-sound" aria-label="${settings.sound ? 'Hang kikapcsolása' : 'Hang bekapcsolása'}">${icon(settings.sound ? 'sound' : 'mute')}</button>`;
 
 const scoresBtn = () => `<button class="icon-btn txt ${settings.sayScores ? '' : 'off'}" data-action="toggle-scores" aria-label="${settings.sayScores ? 'Pontok bemondása kikapcsolása' : 'Pontok bemondása bekapcsolása'}" title="Pontok bemondása">123</button>`;
+const targetBtn = () => `<button class="icon-btn slash ${settings.sayTarget ? '' : 'off'}" data-action="toggle-target" aria-label="${settings.sayTarget ? 'Célszám bemondása kikapcsolása' : 'Célszám bemondása bekapcsolása'}" title="Célszám bemondása">${icon('target')}</button>`;
 const namesBtn = () => `<button class="icon-btn" data-action="toggle-names" aria-label="${settings.sayNames ? 'Nevek bemondása kikapcsolása' : 'Nevek bemondása bekapcsolása'}" title="Nevek bemondása">${icon(settings.sayNames ? 'names' : 'namesOff')}</button>`;
 
-const settings = Object.assign({ sound: true, sayNames: true, sayScores: true, mode: '501', doubleOut: true, legsPerSet: 1, setsToWin: 1, selected: [] }, store.settings());
+const settings = Object.assign({ sound: true, sayNames: true, sayScores: true, sayTarget: true, mode: '501', doubleOut: true, legsPerSet: 1, setsToWin: 1, selected: [] }, store.settings());
 audio.setEnabled(settings.sound);
 
 const state = {
@@ -163,6 +165,10 @@ function renderSetup() {
           <span>Nevek bemondása</span>
           <span class="switch ${settings.sayNames ? 'on' : ''}"></span>
         </button>
+        ${settings.mode === 'clock' ? `<button class="switch-row" data-action="toggle-target" role="switch" aria-checked="${settings.sayTarget}">
+          <span>Célszám bemondása<small>Körbe módban</small></span>
+          <span class="switch ${settings.sayTarget ? 'on' : ''}"></span>
+        </button>` : ''}
         <p class="hint">Így szól egy kör után: ${settings.sayScores && settings.sayNames ? '„60, Panni jön!”' : settings.sayScores ? '„60”' : settings.sayNames ? '„Panni jön!”' : 'semmit (a „Sok!” és a győzelem megmarad)'}</p>
         <p class="label">Leg / szett · nem kötelező</p>
         ${stepper('legsPerSet', 'Nyert leg egy szetthez')}
@@ -265,13 +271,14 @@ function renderGame() {
   const isClock = c.mode === 'clock';
   const target = isClock ? clockTarget(match, cur) : null;
   const numBtn = (n) => {
-    const dim = (isCr && n < 15) || (isClock && n !== target);
-    return `<button class="key ${dim ? 'dim' : ''} ${isClock && n === target ? 'target' : ''}" data-action="dart" data-seg="${n}">${n}</button>`;
+    const dim = isCr && n < 15;
+    const off = isClock && n !== target; // Körbe: csak a célszám írható be
+    return `<button class="key ${dim ? 'dim' : ''} ${isClock && n === target ? 'target' : ''}" data-action="dart" data-seg="${n}" ${off ? 'disabled' : ''}>${n}</button>`;
   };
 
   $app.innerHTML = `
     ${brandHeader(`${sub || 'darts'}${legInfo}`, esc(MODE_LABELS[c.mode]),
-      `${scoresBtn()}${namesBtn()}${soundBtn()}<button class="icon-btn" data-action="quit" aria-label="Kilépés a főmenübe">${icon('x')}</button>`)}
+      `${isClock ? targetBtn() : scoresBtn()}${namesBtn()}${soundBtn()}<button class="icon-btn" data-action="quit" aria-label="Kilépés a főmenübe">${icon('x')}</button>`)}
     <div class="game-layout">
       <div class="board">${last}${renderBoard(match)}</div>
       <div class="controls ${c.players[cur].bot && !match.finished ? 'busy' : ''}">
@@ -292,14 +299,14 @@ function renderGame() {
           ${(isCr ? [15, 16, 17, 18, 19, 20] : Array.from({ length: 20 }, (_, i) => i + 1)).map(numBtn).join('')}
         </div>
         <div class="pad bottom">
-          <button class="key ${isClock && target !== 25 ? 'dim' : ''} ${isClock && target === 25 ? 'target' : ''}" data-action="dart" data-seg="25" ${state.mult === 3 ? 'disabled' : ''}>25</button>
-          <button class="key ${isClock && target !== 25 ? 'dim' : ''} ${isClock && target === 25 ? 'target' : ''}" data-action="bull">Bull</button>
+          <button class="key ${isClock && target === 25 ? 'target' : ''}" data-action="dart" data-seg="25" ${state.mult === 3 || (isClock && target !== 25) ? 'disabled' : ''}>25</button>
+          <button class="key ${isClock && target === 25 ? 'target' : ''}" data-action="bull" ${isClock && target !== 25 ? 'disabled' : ''}>Bull</button>
           <button class="key" data-action="miss" aria-label="Mellé, 0 pont">0</button>
           <button class="key word undo" data-action="undo" ${g.throws.length ? '' : 'disabled'}>${icon('undo')}Vissza</button>
         </div>
         <div class="mults">
           <button class="mkey ${state.mult === 2 ? 'on' : ''}" data-action="mult" data-v="2">Dupla</button>
-          <button class="mkey ${state.mult === 3 ? 'on' : ''}" data-action="mult" data-v="3">Tripla</button>
+          <button class="mkey ${state.mult === 3 ? 'on' : ''}" data-action="mult" data-v="3" ${isClock && target === 25 ? 'disabled' : ''}>Tripla</button>
         </div>
       </div>
     </div>
@@ -428,7 +435,9 @@ function announce(events, match) {
         delay = Math.max(delay, audio.WARNING_MS);
       } else if (c.mode === 'clock') {
         const t = clockTarget(match, ev.next);
-        parts.push(names ? `${name(ev.next)} jön, célszám: ${t}` : `Célszám: ${t}`);
+        const tgt = settings.sayTarget ? `célszám: ${t}` : '';
+        if (names) parts.push(tgt ? `${name(ev.next)} jön, ${tgt}` : `${name(ev.next)} jön!`);
+        else if (tgt) parts.push(`Célszám: ${t}`);
       } else if (!scores || (c.mode === 'cricket' && ev.score === 0)) {
         // Pont nélkül (kikapcsolva, vagy Cricketben 0): csak a következő játékos, ha kérted
         if (names) parts.push(`${name(ev.next)} jön!`);
@@ -610,6 +619,10 @@ $app.addEventListener('click', (e) => {
       startGame(ids);
       break;
     }
+    case 'toggle-target':
+      settings.sayTarget = !settings.sayTarget; saveSettings(); render();
+      if (state.screen === 'game') toast(settings.sayTarget ? 'Célszám: be' : 'Célszám: ki');
+      break;
     case 'toggle-scores':
       settings.sayScores = !settings.sayScores; saveSettings(); render();
       if (state.screen === 'game') toast(settings.sayScores ? 'Pontok: be' : 'Pontok: ki');

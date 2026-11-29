@@ -82,6 +82,9 @@ button:focus-visible, label.btn:focus-within { outline: 2px solid #fff; outline-
 }
 .icon-btn.txt { font: 500 12px/1 var(--mono); letter-spacing: .02em; }
 .icon-btn.txt.off { color: var(--color-ink-faint); text-decoration: line-through; text-decoration-thickness: 2px; }
+.icon-btn.slash { position: relative; }
+.icon-btn.slash.off { color: var(--color-ink-faint); }
+.icon-btn.slash.off::after { content: ""; position: absolute; width: 26px; height: 2px; background: currentColor; transform: rotate(-45deg); border-radius: 2px; }
 .icon-btn .ico { width: 20px; height: 20px; }
 .icon-btn:active { transform: scale(.96); }
 
