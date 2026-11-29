@@ -232,6 +232,8 @@ function applyCricket(m, d, events) {
   const n = m.config.players.length;
   st.darts++;
   leg.turn.push(d);
+  const allClosed = (t) => leg.marks.every((mk) => mk[t] >= 3);
+  const wasDead = CRICKET_TARGETS.includes(d.seg) && allClosed(d.seg);
   if (CRICKET_TARGETS.includes(d.seg)) {
     for (let h = 0; h < d.mult; h++) {
       if (leg.marks[p][d.seg] < 3) {
@@ -248,9 +250,11 @@ function applyCricket(m, d, events) {
       }
     }
   }
-  const allClosed = CRICKET_TARGETS.every((t) => leg.marks[p][t] >= 3);
+  // Egy szám "kimegy", ha ezzel a dobással mindenki lezárta
+  if (CRICKET_TARGETS.includes(d.seg) && !wasDead && allClosed(d.seg)) events.push({ type: 'closed', target: d.seg });
+  const doneAll = CRICKET_TARGETS.every((t) => leg.marks[p][t] >= 3);
   const best = Math.max(...leg.points.filter((_, i) => i !== p), 0);
-  if (allClosed && (n === 1 || leg.points[p] >= best)) {
+  if (doneAll && (n === 1 || leg.points[p] >= best)) {
     winLeg(m, events, p, { score: leg.turnPoints });
     return;
   }

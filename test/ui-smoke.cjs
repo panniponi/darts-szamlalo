@@ -48,6 +48,9 @@ const URL = process.env.APP_URL || 'http://localhost:8765/';
   console.log('cricket 0 pont:', await said());
   await dart(18, 3);
   await page.screenshot({ path: `${OUT}/3-cricket.png` });
+  await miss(2); await said();
+  await dart(20, 2); await dart(20);
+  console.log('cricket kiment:', await said());
 
   await newGame('clock');
   await dart(1, 3); await dart(4); await miss();

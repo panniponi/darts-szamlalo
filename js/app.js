@@ -411,35 +411,43 @@ function announce(events, match) {
   const scores = settings.sayScores;
   const name = (i) => c.players[i].name;
   const nextUp = (i) => (names ? ` ${name(i)} jön!` : '');
+  // Egy dobás több eseményt is adhat (pl. "20 kiment" + kör vége): egy mondatba fűzzük.
+  const parts = [];
+  let delay = 0;
   for (const ev of events) {
-    if (ev.type === 'turnEnd') {
+    if (ev.type === 'closed') {
+      const label = ev.target === 25 ? 'Bull' : ev.target;
+      parts.push(`${label} kiment!`);
+      toast(`${label} kiment`);
+    } else if (ev.type === 'turnEnd') {
       if (ev.bust) {
         audio.warning();
         toast('SOK!', 'bust');
-        audio.speak(`Sok!${nextUp(ev.next)}`, audio.WARNING_MS);
+        parts.push(`Sok!${nextUp(ev.next)}`);
+        delay = Math.max(delay, audio.WARNING_MS);
       } else if (c.mode === 'clock') {
         const t = clockTarget(match, ev.next);
-        audio.speak(names ? `${name(ev.next)} jön, célszám: ${t}` : `Célszám: ${t}`);
+        parts.push(names ? `${name(ev.next)} jön, célszám: ${t}` : `Célszám: ${t}`);
       } else if (!scores || (c.mode === 'cricket' && ev.score === 0)) {
         // Pont nélkül (kikapcsolva, vagy Cricketben 0): csak a következő játékos, ha kérted
-        if (names) audio.speak(`${name(ev.next)} jön!`);
+        if (names) parts.push(`${name(ev.next)} jön!`);
       } else {
         // 501/301: a kör eredménye mindig, 0 is; Cricket: ha nem 0
-        audio.speak(names ? `${ev.score},${nextUp(ev.next)}` : `${ev.score}`);
+        parts.push(names ? `${ev.score},${nextUp(ev.next)}` : `${ev.score}`);
       }
     } else if (ev.type === 'legWon' || ev.type === 'matchWon') {
       audio.fanfare();
+      delay = Math.max(delay, audio.FANFARE_MS);
       const pre = scores && (isX01(c.mode) || (c.mode === 'cricket' && ev.score > 0)) ? `${ev.score}, ` : '';
       const what = ev.setWon ? 'szettet' : 'leget';
-      let text;
-      if (ev.type === 'matchWon') text = names ? `${pre}${name(ev.player)} nyert! Gratulálok!` : `${pre}meccs vége! Gratulálok!`;
+      if (ev.type === 'matchWon') parts.push(names ? `${pre}${name(ev.player)} nyert! Gratulálok!` : `${pre}meccs vége! Gratulálok!`);
       else {
-        text = names ? `${pre}${name(ev.player)} nyerte a ${what}! ${name(ev.next)} kezd.` : `${pre}${ev.setWon ? 'szett' : 'leg'} vége!`;
+        parts.push(names ? `${pre}${name(ev.player)} nyerte a ${what}! ${name(ev.next)} kezd.` : `${pre}${ev.setWon ? 'szett' : 'leg'} vége!`);
         toast(`${c.players[ev.player].name} nyerte a ${what}!`, 'win');
       }
-      audio.speak(text, audio.FANFARE_MS);
     }
   }
+  if (parts.length) audio.speak(parts.join(' '), delay);
 }
 
 function persistGame() {

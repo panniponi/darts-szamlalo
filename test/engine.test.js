@@ -114,3 +114,14 @@ test('előző kör: dobásonként és összesen, bustnál is', () => {
   assert.equal(r.match.lastTurn.bust, true);
   assert.equal(r.match.lastTurn.darts.length, 2);
 });
+
+test('cricket: "kiment" esemény, amikor mindenki lezárta', () => {
+  let r = replay(cfg('cricket'), [T20, MISS, MISS]);
+  assert.ok(!r.lastEvents.some((e) => e.type === 'closed'));
+  r = replay(cfg('cricket'), [T20, MISS, MISS, S(20, 2)]);
+  assert.ok(!r.lastEvents.some((e) => e.type === 'closed'));
+  r = replay(cfg('cricket'), [T20, MISS, MISS, S(20, 2), S(20)]);
+  assert.deepEqual(r.lastEvents[0], { type: 'closed', target: 20 });
+  r = replay(cfg('cricket'), [T20, MISS, MISS, S(20, 2), S(20), S(20), MISS, MISS, MISS, S(20)]);
+  assert.ok(!r.lastEvents.some((e) => e.type === 'closed')); // már halott számra nem újra
+});
