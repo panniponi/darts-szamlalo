@@ -4,6 +4,7 @@ import {
 } from './engine.js';
 import * as audio from './audio.js';
 import { store, uid } from './storage.js';
+import { BOT_LEVELS, botLevel, botDart } from './bot.js';
 
 const $app = document.getElementById('app');
 const $toast = document.getElementById('toast');
@@ -22,6 +23,7 @@ const ICONS = {
   shuffle: '<path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-7.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/>',
   download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
   upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
   trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
 };
 const icon = (name) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
@@ -49,7 +51,12 @@ const state = {
 
 function saveSettings() { store.setSettings(settings); }
 function players() { return store.players(); }
-function playerName(id) { return players().find((p) => p.id === id)?.name ?? '?'; }
+const isBot = (id) => String(id).startsWith('bot:');
+function botName(id) {
+  const [, level, n] = String(id).split(':');
+  return `${botLevel(level).label} bot${Number(n) > 1 ? ` ${n}` : ''}`;
+}
+function playerName(id) { return isBot(id) ? botName(id) : players().find((p) => p.id === id)?.name ?? '?'; }
 
 // ---------- Képernyők ----------
 
@@ -57,11 +64,35 @@ function render() {
   if (state.screen === 'game' && state.game) renderGame();
   else if (state.screen === 'stats') renderStats();
   else { state.screen = 'setup'; renderSetup(); }
+  scheduleBot();
+}
+
+// Ha bot jön, magától dob: a kör első nyila előtt hagyunk időt a bemondásnak.
+let botTimer = null;
+function scheduleBot() {
+  clearTimeout(botTimer);
+  botTimer = null;
+  const g = state.game;
+  if (state.screen !== 'game' || !g) return;
+  const { match } = replay(g.config, g.throws);
+  if (match.finished) return;
+  const p = match.config.players[match.leg.current];
+  if (!p.bot) return;
+  const delay = match.leg.turn.length ? 1000 : (match.lastTurn?.bust ? 2600 : 2000);
+  botTimer = setTimeout(() => {
+    botTimer = null;
+    if (state.screen !== 'game' || state.game !== g) return;
+    const now = replay(g.config, g.throws).match;
+    const cur = now.config.players[now.leg.current];
+    if (now.finished || !cur.bot) return;
+    throwDart({ ...botDart(now, cur.bot), bot: true });
+  }, delay);
 }
 
 function renderSetup() {
   const all = players();
-  const sel = settings.selected.filter((id) => all.some((p) => p.id === id));
+  const sel = settings.selected.filter((id) => isBot(id) || all.some((p) => p.id === id));
+  const selBots = sel.filter(isBot);
   settings.selected = sel;
   const modeBtn = (m) => `<button class="seg ${settings.mode === m ? 'on' : ''}" data-action="mode" data-v="${m}">${MODE_LABELS[m]}</button>`;
   const stepper = (key, label) => `
@@ -95,11 +126,14 @@ function renderSetup() {
             const i = sel.indexOf(p.id);
             return `<button class="chip ${i >= 0 ? 'on' : ''}" data-action="pick" data-id="${p.id}">${i >= 0 ? `<i>${i + 1}</i>` : ''}${esc(p.name)}</button>`;
           }).join('') : '<span class="muted small">Még nincs mentett játékos. Írd be az első nevet.</span>'}
+          ${selBots.map((id) => `<button class="chip on botchip" data-action="pick" data-id="${id}" aria-label="${esc(botName(id))} eltávolítása"><i>${sel.indexOf(id) + 1}</i>${esc(botName(id))}${icon('x')}</button>`).join('')}
         </div>
         <form class="add-row" data-action="add-player">
           <input id="newName" type="text" placeholder="Új játékos neve" maxlength="20" autocomplete="off" enterkeyhint="done">
           <button class="btn" type="submit">Hozzáad</button>
         </form>
+        <p class="label">Bot hozzáadása</p>
+        <div class="bots">${BOT_LEVELS.map((l) => `<button class="btn small" data-action="add-bot" data-v="${l.key}">${icon('plus')}${l.label}</button>`).join('')}</div>
         ${sel.length > 1 ? `<div class="row between order"><span>${sel.map((id) => esc(playerName(id))).join(' → ')}</span><button class="btn small" data-action="shuffle">${icon('shuffle')}Keverés</button></div>` : ''}
       </section>
 
@@ -229,10 +263,10 @@ function renderGame() {
       `${soundBtn()}<button class="icon-btn" data-action="quit" aria-label="Kilépés a főmenübe">${icon('x')}</button>`)}
     <div class="game-layout">
       <div class="board">${last}${renderBoard(match)}</div>
-      <div class="controls">
+      <div class="controls ${c.players[cur].bot && !match.finished ? 'busy' : ''}">
         <section class="turncard" aria-live="polite">
           <div class="tc-main">
-            <span class="tc-label">dob</span>
+            <span class="tc-label">${c.players[cur].bot ? 'a bot dob…' : 'dob'}</span>
             <span class="tc-name">${esc(c.players[cur].name)}</span>
             <span class="tc-label">${bigLabel}</span>
             <span class="tc-big">${bigValue}</span>
@@ -430,7 +464,9 @@ function undo() {
   const g = state.game;
   if (!g.throws.length) return;
   const wasFinished = replay(g.config, g.throws).match.finished;
-  g.throws.pop();
+  // A bot dobásait is visszavesszük, egészen az utolsó emberi nyílig (azt is).
+  while (g.throws.length && g.throws[g.throws.length - 1].bot) g.throws.pop();
+  if (g.throws.length) g.throws.pop();
   state.mult = 1;
   persistGame();
   if (wasFinished) syncHistory(replay(g.config, g.throws).match);
@@ -445,7 +481,9 @@ function startGame(playerIds) {
     doubleOut: isX01(settings.mode) ? !!settings.doubleOut : false,
     legsPerSet: settings.legsPerSet,
     setsToWin: settings.setsToWin,
-    players: playerIds.map((id) => ({ id, name: all.find((p) => p.id === id)?.name ?? '?' })),
+    players: playerIds.map((id) => (isBot(id)
+      ? { id, name: botName(id), bot: id.split(':')[1] }
+      : { id, name: all.find((p) => p.id === id)?.name ?? '?' })),
   };
   state.game = { id: uid(), config, throws: [], startedAt: new Date().toISOString() };
   state.mult = 1;
@@ -497,6 +535,13 @@ $app.addEventListener('click', (e) => {
     case 'step': {
       const k = el.dataset.k;
       settings[k] = Math.max(1, Math.min(9, settings[k] + Number(el.dataset.d)));
+      saveSettings(); render(); break;
+    }
+    case 'add-bot': {
+      const level = el.dataset.v;
+      let n = 1;
+      while (settings.selected.includes(`bot:${level}:${n}`)) n++;
+      settings.selected.push(`bot:${level}:${n}`);
       saveSettings(); render(); break;
     }
     case 'pick': {

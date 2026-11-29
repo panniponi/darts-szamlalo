@@ -9,6 +9,22 @@ Magyar nyelvű darts pontszámláló webapp hangos bemondással. Telefonon vagy 
 - **Körbe**: 1-től 20-ig, a végén 25 (a Bull is jó). Csak a célszám találata számít. A dupla 1, a tripla 2 számot ugrik, de a 25-öt mindenképp el kell találni.
 - **Leg / szett**: választható, alapból egy játék.
 
+## Botok
+
+A főmenüben botot is hozzáadhatsz játékosnak, négy szinten. A bot egy valódi táblamodellre céloz, és szintenként eltérő szórással talál. A 3 nyilas átlag nagyjából:
+
+- **Kezdő:** ~25
+- **Haladó:** ~45
+- **Profi:** ~65
+- **Bajnok:** ~80
+
+**Stratégia:**
+- **501/301:** T20-at dob, a végén a kiszálló-javaslatot követi.
+- **Cricket:** a legnagyobb nyitott számot zárja, pontot gyűjt, ha le van maradva.
+- **Körbe:** a célszámra céloz.
+
+A bot magától dob, kb. 1 mp-enként egy nyilat. A Vissza gomb a bot dobásait is visszaveszi, egészen az utolsó emberi nyílig. A botok nem kerülnek a mentett játékosok és a statisztika közé.
+
 ## Bemondás
 
 - **501/301**: a kör összege és a következő játékos (pl. „140. Bence jön!”).
@@ -42,6 +58,7 @@ A telefonon a legegyszerűbb a GitHub Pages: Settings → Pages → Branch: `mai
 ```
 npm test                       # szabálymotor (Node 18+)
 node test/ui-smoke.cjs <mappa> # böngészős füstteszt, Playwright kell, előtte indítsd el a szervert
+node test/ui-bot.cjs <mappa>   # böngészős teszt a botokhoz
 ```
 
 ## Dizájn

@@ -136,6 +136,11 @@ h2 { margin: 0 0 8px; font: 600 20px/1.25 var(--sans); letter-spacing: -.015em; 
 }
 .add-row input::placeholder { color: var(--color-ink-faint); }
 .add-row input:focus { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 3px #c4a0ff33; }
+.bots { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip.botchip { background: #7cc4ff26; border-color: #7cc4ffaa; color: #d6ecff; box-shadow: none; }
+.chip.botchip i { background: #d6ecff; color: #15132a; }
+.chip.botchip .ico { width: 16px; height: 16px; opacity: .8; }
+.controls.busy .key:not(.undo), .controls.busy .mkey { opacity: .3; pointer-events: none; }
 .order { margin-top: 12px; font-size: 14px; color: var(--color-ink-muted); }
 
 .segs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(0, 0, 0, .25); border: 1px solid var(--glass-line); }
