@@ -310,3 +310,6 @@ table.mini tr.win td { color: var(--color-primary); }
 #app:has(.game-layout) .top img { width: 34px; height: 34px; }
 #app:has(.game-layout) .top .actions { gap: 4px; }
 #app:has(.game-layout) .icon-btn { width: 40px; height: 40px; }
+
+/* Kinézetválasztó: három gomb, a hosszabb név két sorba törhet */
+.segs.wrap .seg { white-space: normal; line-height: 1.15; padding: 6px 8px; }

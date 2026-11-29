@@ -73,4 +73,5 @@ A `panniponi/panniponi-design` tároló `kombinacio/DESIGN.md` rendszerét köve
 A főmenü alján, a „Kinézet” kártyán lehet választani, az app megjegyzi:
 
 - **Panniponi** (alap): a fenti design rendszer.
-- **Sarki fény:** a háttér saját rajzolású illusztráció (`icons/aurora-bg.svg`) a kép hangulatában: sarki fény, csillagok, fenyők sziluettje, befagyott tó és hó. Rajta párás üvegpanelek és jeges-havas kártya. A paletta: `#01EFAC`, `#01CBAE`, `#2082A6`, `#524094`, `#562A83`. Az átállításokat a `css/theme-aurora.css` tartalmazza.
+- **Sarki fény:** a háttér saját rajzolású illusztráció (`icons/aurora-bg.svg`) a kép hangulatában: sarki fény, csillagok, fenyők sziluettje, befagyott tó és hó. Rajta párás üvegpanelek és jeges-havas kártya. A paletta: `#01EFAC`, `#01CBAE`, `#2082A6`, `#524094`, `#562A83`. A két Sarki fény változat színeit és a képes háttér beállításait a `css/theme-aurora.css` tartalmazza.
+- **Sarki fény (sima):** ugyanaz a paletta kép nélkül: éjkék háttér zöld, lila és kék fényfoltokkal, áttetszőbb üveggel.

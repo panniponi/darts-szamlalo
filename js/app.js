@@ -50,12 +50,15 @@ const settings = Object.assign({ theme: 'panniponi', sound: true, sayNames: true
 audio.setEnabled(settings.sound);
 
 // Kinézet: "panniponi" (alap) vagy "aurora" (Sarki fény)
-const THEMES = [['panniponi', 'Panniponi'], ['aurora', 'Sarki fény']];
+// aurora = Sarki fény képes háttérrel; aurora-sima = ugyanez kép nélkül (csak fényfoltok)
+const THEMES = [['panniponi', 'Panniponi'], ['aurora', 'Sarki fény'], ['aurora-sima', 'Sarki fény (sima)']];
 function applyTheme() {
   const t = THEMES.some(([k]) => k === settings.theme) ? settings.theme : 'panniponi';
-  if (t === 'panniponi') delete document.documentElement.dataset.theme;
-  else document.documentElement.dataset.theme = t;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'aurora' ? '#050d18' : '#090811');
+  const root = document.documentElement;
+  const aurora = t.startsWith('aurora');
+  if (aurora) root.dataset.theme = 'aurora'; else delete root.dataset.theme;
+  if (t === 'aurora') root.dataset.bg = 'image'; else delete root.dataset.bg;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', aurora ? '#050d18' : '#090811');
 }
 applyTheme();
 
@@ -195,7 +198,7 @@ function renderSetup() {
 
       <section class="glass">
         <p class="label">Kinézet</p>
-        <div class="segs">${THEMES.map(([k, l]) => `<button class="seg ${settings.theme === k ? 'on' : ''}" data-action="theme" data-v="${k}">${l}</button>`).join('')}</div>
+        <div class="segs wrap">${THEMES.map(([k, l]) => `<button class="seg ${settings.theme === k ? 'on' : ''}" data-action="theme" data-v="${k}">${l}</button>`).join('')}</div>
       </section>
 
       <button class="btn grad big" data-action="start" ${sel.length ? '' : 'disabled'}>Indulás</button>
