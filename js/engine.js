@@ -134,6 +134,7 @@ export function createMatch(config) {
     finished: false,
     winner: null,
     stats: config.players.map(() => emptyStats()),
+    lastTurn: null, // az előző kör: { player, darts, score?, bust?, won? }
   };
 }
 
@@ -143,6 +144,7 @@ function endTurn(m, events, extra) {
   const n = m.config.players.length;
   const next = (p + 1) % n;
   events.push({ type: 'turnEnd', player: p, next, darts: leg.turn.slice(), ...extra });
+  m.lastTurn = { player: p, darts: leg.turn.slice(), ...extra };
   leg.current = next;
   leg.turn = [];
   leg.turnPoints = 0;
@@ -178,6 +180,7 @@ function winLeg(m, events, p, extra) {
     setWon = true;
   }
   const darts = leg.turn.slice();
+  m.lastTurn = { player: p, darts, won: true, ...extra };
   if (m.sets[p] >= config.setsToWin) {
     m.finished = true;
     m.winner = p;

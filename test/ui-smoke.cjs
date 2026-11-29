@@ -63,6 +63,8 @@ const URL = process.env.APP_URL || 'http://localhost:8765/';
   console.log('bust:', await said());
   await miss(3);
   await said();
+  await page.screenshot({ path: `${OUT}/5b-kiszallo.png` });
+  console.log('kiszálló-javaslat:', await page.textContent('.term .co'));
   await dart(20, 3); await dart(17, 3); await dart(5, 2); // 121 kiszálló
   console.log('győzelem:', await said());
   await page.screenshot({ path: `${OUT}/6-gyozelem.png` });

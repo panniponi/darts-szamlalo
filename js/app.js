@@ -187,7 +187,22 @@ function renderGame() {
   let hint = '';
   if (isX01(c.mode) && !match.finished) {
     const co = suggestCheckout(leg.remaining[cur], 3 - leg.turn.length, c.doubleOut);
-    if (co) hint = `<span class="dim">kiszálló: <b>${co.join(' ')}</b></span>`;
+    if (co) hint = `<span class="dim">kiszálló</span><span class="co">${co.join(' ')}</span>`;
+  }
+
+  // Előző kör: dobásonként és összesen
+  let last = '';
+  const lt = match.lastTurn;
+  if (lt) {
+    let total = '';
+    if (lt.bust) total = '<b class="lt-sum bust">SOK</b>';
+    else if (isX01(c.mode) || c.mode === 'cricket') total = `<b class="lt-sum">${lt.score}</b>`;
+    last = `<div class="lastturn">
+      <span class="lt-label">előző kör</span>
+      <span class="lt-name">${esc(c.players[lt.player].name)}</span>
+      <span class="lt-darts">${lt.darts.map((d) => `<span class="d">${dartLabel(d)}</span>`).join('')}</span>
+      ${total}
+    </div>`;
   }
 
   const turnSum = isX01(c.mode) ? leg.turnStart - leg.remaining[cur] : c.mode === 'cricket' ? leg.turnPoints : null;
@@ -208,7 +223,7 @@ function renderGame() {
     ${brandHeader(`panniponi · darts${legInfo}`, `${esc(MODE_LABELS[c.mode])}${sub ? ` · ${sub}` : ''}`,
       `${soundBtn()}<button class="icon-btn" data-action="quit" aria-label="Kilépés a főmenübe">${icon('x')}</button>`)}
     <div class="game-layout">
-      <div class="board">${renderBoard(match)}</div>
+      <div class="board">${last}${renderBoard(match)}</div>
       <div class="controls">
         <section class="turncard" aria-live="polite">
           <div class="tc-main">

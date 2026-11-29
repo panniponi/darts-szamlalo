@@ -106,3 +106,11 @@ test('kiszálló-javaslat', () => {
   assert.equal(suggestCheckout(100, 1, true), null);
   assert.equal(suggestCheckout(100, 2, true).length, 2);
 });
+
+test('előző kör: dobásonként és összesen, bustnál is', () => {
+  let r = replay(cfg('501'), [T20, T20, S(20)]);
+  assert.deepEqual(r.match.lastTurn, { player: 0, darts: [T20, T20, S(20)], bust: false, score: 140 });
+  r = replay(cfg('301'), [T20, T20, T20, MISS, MISS, MISS, T20, T20]);
+  assert.equal(r.match.lastTurn.bust, true);
+  assert.equal(r.match.lastTurn.darts.length, 2);
+});
