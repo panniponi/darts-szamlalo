@@ -378,3 +378,13 @@ button.cr-head.cur { background: #c4a0ff1f; }
 .tc-label { font-size: clamp(10px, 1.4dvh, 14px); }
 .term .sum { font-size: clamp(32px, 5.2dvh, 56px); }
 @media (max-height: 700px) { .tcd { height: 54px; font-size: 27px; } .cricket .cr-m { font-size: 20px; } }
+
+/* Kör-kártya alacsonyabban, a számok nagyok maradnak */
+.turncard { min-height: 0; }
+.tc-main { padding: 4px 8px 6px; }
+.tc-label { font-size: 10px; line-height: 1.1; }
+.tc-darts { margin-top: 2px; }
+.tcd { height: clamp(46px, 6dvh, 70px); }
+.term { padding-top: 4px; padding-bottom: 4px; gap: 0; }
+.term .sum { font-size: clamp(30px, 4.6dvh, 50px); }
+@media (max-height: 700px) { .tcd { height: 46px; font-size: 25px; } }
