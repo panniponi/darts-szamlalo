@@ -363,3 +363,18 @@ button.cr-head.cur { background: #c4a0ff1f; }
 }
 .term { padding-top: 6px; padding-bottom: 6px; }
 @media (max-height: 700px) { .tcd { height: 50px; font-size: 26px; } }
+
+/* Cricket: a tábla kitölti a rendelkezésre álló magasságot (nincs üres sáv a kör-kártya fölött) */
+.board { display: flex; flex-direction: column; }
+.board > .cricket { flex: 1 0 auto; grid-template-rows: auto repeat(7, minmax(1.75rem, 1fr)) auto; }
+.cricket .cr-m { height: auto; min-height: 1.75rem; font-size: clamp(22px, 3.6dvh, 42px); }
+.cricket .cr-t { font-size: clamp(15px, 2.3dvh, 24px); }
+.cricket .cr-head b { font-size: clamp(24px, 3.8dvh, 40px); }
+.cricket .cr-head .nm { font-size: clamp(15px, 2dvh, 20px); }
+
+/* Kör-kártya: nagyobb, a dobott számok nagyobbak */
+.turncard { grid-template-columns: 1.45fr 1fr; }
+.tcd { height: clamp(60px, 9dvh, 106px); font-size: clamp(24px, min(4.8dvh, 7.8vw), 50px); border-radius: 11px; }
+.tc-label { font-size: clamp(10px, 1.4dvh, 14px); }
+.term .sum { font-size: clamp(32px, 5.2dvh, 56px); }
+@media (max-height: 700px) { .tcd { height: 54px; font-size: 27px; } .cricket .cr-m { font-size: 20px; } }
