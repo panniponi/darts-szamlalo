@@ -397,13 +397,19 @@ button.cr-head.cur { background: #c4a0ff1f; }
 @media (max-height: 700px) { .key { min-height: 40px; } .pad.six .key { min-height: 44px; } .mkey { min-height: 38px; } }
 
 /* 501/301 és Körbe: a játékoskártyák is kitöltik a szabad magasságot */
-.board > .cards { flex: 1 0 auto; grid-auto-rows: 1fr; align-content: stretch; }
-.board > .cards .pcard { display: flex; flex-direction: column; justify-content: center; }
-.board > .cards .pcard .score { font-size: clamp(30px, min(7.5dvh, 12vw), 84px); }
-.board > .cards .pcard .nm { font-size: clamp(16px, 2.4dvh, 24px); }
-.board > .cards .pcard .sub { font-size: clamp(11px, 1.5dvh, 15px); }
+.board > .cards.fill { flex: 1 0 auto; grid-auto-rows: 1fr; align-content: stretch; }
+.board > .cards.fill .pcard { display: flex; flex-direction: column; justify-content: center; }
+.board > .cards.fill .pcard .score { font-size: clamp(30px, min(7.5dvh, 12vw), 84px); }
+.board > .cards.fill .pcard .nm { font-size: clamp(16px, 2.4dvh, 24px); }
+.board > .cards.fill .pcard .sub { font-size: clamp(11px, 1.5dvh, 15px); }
 
 /* Cricket: a beíró rész az eredeti (magasabb) méretű marad */
 .controls.cr .key { min-height: clamp(44px, 7dvh, 86px); }
 .controls.cr .pad.six .key { min-height: clamp(56px, 8.8dvh, 104px); }
 .controls.cr .mkey { min-height: clamp(40px, 6dvh, 72px); }
+
+/* Előző kör a név alatt */
+.prev { display: block; font: 400 clamp(11px, 1.45dvh, 14px)/1.3 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--color-ink-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prev b { color: var(--color-ink); font-weight: 500; }
+.cr-head .prev { text-align: center; max-width: 100%; }
+.cricket .cr-head .prev b, .cr-head .prev b { font: 500 inherit; font-size: inherit; line-height: inherit; }

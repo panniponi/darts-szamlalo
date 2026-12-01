@@ -61,7 +61,7 @@ const LABEL_TO_DART = (label) => {
 };
 
 // Hova céloz a bot az adott állásban?
-export function chooseAim(match, levelKey) {
+export function chooseAim(match, levelKey, rng = Math.random) {
   const c = match.config;
   const leg = match.leg;
   const p = leg.current;
@@ -87,17 +87,27 @@ export function chooseAim(match, levelKey) {
     const othersOpen = (t) => leg.marks.some((m, i) => i !== p && !match.out[i] && m[t] < 3);
     const best = Math.max(...leg.points.filter((_, i) => i !== p && !match.out[i]), 0);
     const behind = n > 1 && leg.points[p] < best;
-    // Ha le vagyunk maradva, pontot gyűjtünk egy már lezárt, de másnál nyitott számon
-    if (behind) {
-      const score = CRICKET_TARGETS.find((t) => mine[t] >= 3 && othersOpen(t));
-      if (score) return score === 25 ? { seg: 25, mult: 2 } : { seg: score, mult: 3 };
-    }
-    const open = CRICKET_TARGETS.find((t) => mine[t] < 3);
-    if (open) return open === 25 ? { seg: 25, mult: 2 } : { seg: open, mult: 3 };
-    const score = CRICKET_TARGETS.find((t) => othersOpen(t));
-    if (score) return score === 25 ? { seg: 25, mult: 2 } : { seg: score, mult: 3 };
-    return { seg: 20, mult: 3 };
+    const aimAt = (t) => (t === 25 ? { seg: 25, mult: 2 } : { seg: t, mult: 3 });
+    // Súlyozott véletlen választás, hogy ne sorban (20, 19, 18…) dobjon
+    const pick = (list, weight) => {
+      const ws = list.map(weight);
+      let r = rng() * ws.reduce((a, b) => a + b, 0);
+      for (let k = 0; k < list.length; k++) { r -= ws[k]; if (r <= 0) return list[k]; }
+      return list[list.length - 1];
+    };
+    const value = (t) => (t === 25 ? 0.7 : 0.6 + (t - 15) / 10);
+    // Ha le vagyunk maradva, pontot gyűjtünk egy nálunk lezárt, másnál nyitott számon
+    const scoring = CRICKET_TARGETS.filter((t) => mine[t] >= 3 && othersOpen(t));
+    if (behind && scoring.length) return aimAt(pick(scoring, value));
+    // Ha a körben már elkezdett számra dobott, általában azt folytatja
+    const lastDart = leg.turn[leg.turn.length - 1];
+    if (lastDart && CRICKET_TARGETS.includes(lastDart.seg) && mine[lastDart.seg] < 3 && rng() < 0.7) return aimAt(lastDart.seg);
+    const open = CRICKET_TARGETS.filter((t) => mine[t] < 3);
+    if (open.length) return aimAt(pick(open, (t) => value(t) * (1 + mine[t] * 1.5)));
+    if (scoring.length) return aimAt(pick(scoring, value));
+    return aimAt(20);
   }
+
 
   // Körbe
   const target = clockTargets(c)[leg.pos[p]];
@@ -106,6 +116,6 @@ export function chooseAim(match, levelKey) {
 }
 
 export function botDart(match, levelKey, rng = Math.random) {
-  const aim = chooseAim(match, levelKey);
+  const aim = chooseAim(match, levelKey, rng);
   return throwAt(aim, botLevel(levelKey).sigma, rng);
 }

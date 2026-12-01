@@ -222,6 +222,18 @@ function legsBadge(match, i) {
   return `<span class="badge">${parts.join(' · ')}</span>`;
 }
 
+// A játékos előző köre a neve alatt: 501/301 és Cricket: a kör pontja (túldobásnál SOK), Körbe: a nyilak
+function prevTurn(match, i) {
+  const lt = match.lastTurns?.[i];
+  let v = '–';
+  if (lt) {
+    if (lt.bust) v = 'SOK';
+    else if (match.config.mode === 'clock') v = lt.darts.map(dartLabel).join(' ');
+    else v = lt.score ?? 0;
+  }
+  return `<span class="prev">előző: <b>${v}</b></span>`;
+}
+
 const MARK = ['', '╱', '✕', 'Ⓧ'];
 
 function renderBoard(match) {
@@ -233,7 +245,7 @@ function renderBoard(match) {
     return `
       <div class="cricket" style="--cols:${n}">
         <div class="cr-head"></div>
-        ${c.players.map((p, i) => `<button class="cr-head ${i === leg.current ? 'cur' : ''} ${match.out[i] ? 'out' : ''}" data-action="kick" data-i="${i}" aria-label="${esc(p.name)} kiszállítása"><span class="nm">${esc(p.name)}</span><b>${match.out[i] ? 'ki' : leg.points[i]}</b>${legsBadge(match, i)}</button>`).join('')}
+        ${c.players.map((p, i) => `<button class="cr-head ${i === leg.current ? 'cur' : ''} ${match.out[i] ? 'out' : ''}" data-action="kick" data-i="${i}" aria-label="${esc(p.name)} kiszállítása"><span class="nm">${esc(p.name)}</span>${prevTurn(match, i)}<b>${match.out[i] ? 'ki' : leg.points[i]}</b>${legsBadge(match, i)}</button>`).join('')}
         ${CRICKET_TARGETS.map((t) => `
           <div class="cr-t ${closedAll(t) ? 'dead' : ''}">${t === 25 ? 'Bull' : t}</div>
           ${c.players.map((_, i) => `<div class="cr-m ${leg.marks[i][t] >= 3 ? 'closed' : ''} ${i === leg.current ? 'cur' : ''} ${closedAll(t) || match.out[i] ? 'dead' : ''}">${MARK[leg.marks[i][t]]}</div>`).join('')}
@@ -242,7 +254,7 @@ function renderBoard(match) {
         ${c.players.map((_, i) => `<div class="cr-foot">${liveStatLine(match, i)}</div>`).join('')}
       </div>`;
   }
-  return `<div class="cards">${c.players.map((p, i) => {
+  return `<div class="cards ${c.mode === 'clock' ? 'fill' : ''}">${c.players.map((p, i) => {
     let big; let sub = liveStatLine(match, i);
     if (c.mode === 'clock') {
       const t = clockTarget(match, i);
@@ -254,6 +266,7 @@ function renderBoard(match) {
     if (match.out[i]) sub = 'kiszállt';
     return `<div class="pcard ${i === leg.current ? 'cur' : ''} ${match.out[i] ? 'out' : ''}" data-action="kick" data-i="${i}" role="button" aria-label="${esc(p.name)} kiszállítása">
       <div class="row between"><span class="nm">${esc(p.name)}</span>${legsBadge(match, i)}</div>
+      ${prevTurn(match, i)}
       <div class="score">${c.mode === 'clock' ? '<small>cél</small> ' : ''}${big}</div>
       <div class="sub">${sub}</div>
     </div>`;
