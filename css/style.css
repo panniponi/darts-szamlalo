@@ -388,3 +388,17 @@ button.cr-head.cur { background: #c4a0ff1f; }
 .term { padding-top: 4px; padding-bottom: 4px; gap: 0; }
 .term .sum { font-size: clamp(30px, 4.6dvh, 50px); }
 @media (max-height: 700px) { .tcd { height: 46px; font-size: 25px; } }
+
+/* Beíró gombok alacsonyabban (a felszabaduló hely a táblának jut) */
+.key { min-height: clamp(40px, 5.6dvh, 70px); }
+.pad.six .key { min-height: clamp(46px, 6.6dvh, 82px); }
+.pad.clock .key { min-height: clamp(72px, 10dvh, 120px); }
+.mkey { min-height: clamp(38px, 5dvh, 60px); }
+@media (max-height: 700px) { .key { min-height: 40px; } .pad.six .key { min-height: 44px; } .mkey { min-height: 38px; } }
+
+/* 501/301 és Körbe: a játékoskártyák is kitöltik a szabad magasságot */
+.board > .cards { flex: 1 0 auto; grid-auto-rows: 1fr; align-content: stretch; }
+.board > .cards .pcard { display: flex; flex-direction: column; justify-content: center; }
+.board > .cards .pcard .score { font-size: clamp(30px, min(7.5dvh, 12vw), 84px); }
+.board > .cards .pcard .nm { font-size: clamp(16px, 2.4dvh, 24px); }
+.board > .cards .pcard .sub { font-size: clamp(11px, 1.5dvh, 15px); }
