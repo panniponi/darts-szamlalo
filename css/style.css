@@ -351,3 +351,15 @@ button.cr-head.cur { background: #c4a0ff1f; }
 .pad, .mults { gap: clamp(7px, 0.9dvh, 11px); }
 
 @media (max-height: 700px) { .cr-m { height: 1.75rem; } }
+
+/* Kör-kártya: kisebb krém felület, a dobott számok minél nagyobbak */
+.turncard { grid-template-columns: 1.25fr 1fr; min-height: 0; }
+.tc-main { padding: 6px 8px 8px; }
+.tc-label { font-size: 10px; line-height: 1.2; }
+.tc-darts { gap: 4px; margin-top: 3px; }
+.tcd {
+  height: clamp(54px, 7.6dvh, 86px); border-radius: 9px; border-width: 1.5px;
+  font: 700 clamp(24px, min(3.9dvh, 8vw), 42px)/1 var(--sans); letter-spacing: -.03em; white-space: nowrap;
+}
+.term { padding-top: 6px; padding-bottom: 6px; }
+@media (max-height: 700px) { .tcd { height: 50px; font-size: 26px; } }
