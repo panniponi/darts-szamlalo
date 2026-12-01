@@ -325,3 +325,27 @@ button.cr-head.cur { background: #c4a0ff1f; }
 .suggest { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .suggest:empty { display: none; }
 .suggest .chip .ico { width: 16px; height: 16px; }
+
+/* Magas telefonokon (pl. Pro Max) a gombok és a tábla a képernyő magasságával nőnek,
+   hogy ne maradjon üres sáv középen. Kisebb kijelzőn a régi méretek maradnak. */
+.key { min-height: clamp(44px, 7dvh, 86px); font-size: clamp(18px, 2.5dvh, 26px); }
+.key.word { font-size: clamp(16px, 2.1dvh, 21px); }
+.pad.six .key { min-height: clamp(56px, 8.8dvh, 104px); }
+.pad.clock .key { min-height: clamp(90px, 13dvh, 150px); font-size: clamp(26px, 3.6dvh, 38px); }
+.mkey { min-height: clamp(40px, 6dvh, 72px); font-size: clamp(16px, 2.2dvh, 22px); }
+.turncard { min-height: clamp(80px, 11dvh, 130px); }
+.tcd { height: clamp(42px, 6.2dvh, 72px); font-size: clamp(18px, 2.7dvh, 28px); }
+.tc-label { font-size: clamp(10px, 1.35dvh, 13px); }
+.term .sum { font-size: clamp(28px, 4.4dvh, 46px); }
+.term .co { font-size: clamp(16px, 2.2dvh, 22px); }
+.pcard .score { font-size: clamp(24px, 4.6dvh, 54px); }
+.pcard .nm { font-size: clamp(15px, 2dvh, 20px); }
+.cr-m { height: clamp(1.75rem, 4.9dvh, 3.3rem); font-size: clamp(20px, 2.6dvh, 28px); }
+.cr-t { font-size: clamp(14px, 1.9dvh, 19px); }
+.cr-head b { font-size: clamp(22px, 3.2dvh, 34px); }
+.cr-head .nm { font-size: clamp(14px, 1.8dvh, 18px); }
+.lt-name { font-size: clamp(15px, 1.9dvh, 19px); }
+.lt-darts .d { font-size: clamp(13px, 1.7dvh, 17px); }
+.lt-sum { font-size: clamp(20px, 2.8dvh, 30px); }
+.controls { gap: clamp(7px, 1dvh, 12px); }
+.pad, .mults { gap: clamp(7px, 0.9dvh, 11px); }
