@@ -313,3 +313,15 @@ table.mini tr.win td { color: var(--color-primary); }
 
 /* Kinézetválasztó: három gomb, a hosszabb név két sorba törhet */
 .segs.wrap .seg { white-space: normal; line-height: 1.15; padding: 6px 8px; }
+
+/* Kiszállt játékos */
+.pcard, .cr-head { cursor: pointer; }
+button.cr-head { border: 0; color: inherit; font: inherit; background: transparent; }
+button.cr-head.cur { background: #c4a0ff1f; }
+.pcard.out, .cr-head.out { opacity: .4; }
+.pcard.out .score { text-decoration: line-through; text-decoration-thickness: 3px; }
+
+/* Névjavaslatok gépelés közben */
+.suggest { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.suggest:empty { display: none; }
+.suggest .chip .ico { width: 16px; height: 16px; }

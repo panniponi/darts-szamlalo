@@ -9,6 +9,12 @@ Magyar nyelvű darts pontszámláló webapp hangos bemondással. Telefonon vagy 
 - **Körbe**: 1-től 20-ig, a végén választhatóan **csak 25** (a Bull is jó, de a 25-öt el kell találni) vagy **25 és 50** (a 25 kihagyható, a Bull rögtön jó; az 50-et el kell találni). Csak a célszám találata számít. A dupla 1, a tripla 2 számot ugrik. Beíráshoz csak a célszám gombjai vannak (pl. 1, D1, T1), és az X, amely a kör maradékát mellének veszi, és jön a következő játékos.
 - **Leg / szett**: választható, alapból egy játék.
 
+## Játékosok
+
+- **Névjavaslat:** gépeléskor a korábban beírt nevek megjelennek a mező alatt, koppintással felveheted őket.
+- **Véletlen sorrend:** a „Véletlen sorrend” gomb összekeveri a dobási sorrendet (2+ játékosnál).
+- **Kiszállás játék közben:** koppints a játékos kártyájára (Cricketben a nevére a táblázat tetején), és erősítsd meg. A sorban ezután átugorja. Ha épp ő dobott, a köre félbemarad, és a következő jön. Ha csak egy játékos marad, ő nyeri a meccset. A Vissza gomb a kiszállást is visszavonja.
+
 ## Botok
 
 A főmenüben botot is hozzáadhatsz játékosnak, négy szinten. A bot egy valódi táblamodellre céloz, és szintenként eltérő szórással talál. A 3 nyilas átlag nagyjából:

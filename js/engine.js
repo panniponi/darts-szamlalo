@@ -113,9 +113,19 @@ function emptyStats() {
   };
 }
 
-function newLeg(config, legNo) {
+// A kiszállt játékosokat (out) a kezdésnél és a sorban is átugorjuk.
+function nextActive(out, from, n) {
+  for (let k = 1; k <= n; k++) {
+    const i = (from + k) % n;
+    if (!out[i]) return i;
+  }
+  return from;
+}
+
+function newLeg(config, legNo, out = []) {
   const n = config.players.length;
-  const starter = legNo % n;
+  let starter = legNo % n;
+  if (out[starter]) starter = nextActive(out, starter, n);
   const leg = { starter, current: starter, turn: [], turnPoints: 0 };
   if (isX01(config.mode)) {
     leg.remaining = Array(n).fill(Number(config.mode));
@@ -141,6 +151,7 @@ export function createMatch(config) {
     winner: null,
     stats: config.players.map(() => emptyStats()),
     lastTurn: null, // az előző kör: { player, darts, score?, bust?, won? }
+    out: Array(n).fill(false), // játék közben kiszállt játékosok
   };
 }
 
@@ -148,7 +159,7 @@ function endTurn(m, events, extra) {
   const leg = m.leg;
   const p = leg.current;
   const n = m.config.players.length;
-  const next = (p + 1) % n;
+  const next = nextActive(m.out, p, n);
   events.push({ type: 'turnEnd', player: p, next, darts: leg.turn.slice(), ...extra });
   m.lastTurn = { player: p, darts: leg.turn.slice(), ...extra };
   leg.current = next;
@@ -195,7 +206,7 @@ function winLeg(m, events, p, extra) {
     return;
   }
   m.legNo++;
-  m.leg = newLeg(config, m.legNo);
+  m.leg = newLeg(config, m.legNo, m.out);
   events.push({ type: 'legWon', player: p, setWon, next: m.leg.current, darts, ...extra });
 }
 
@@ -238,7 +249,7 @@ function applyCricket(m, d, events) {
   const n = m.config.players.length;
   st.darts++;
   leg.turn.push(d);
-  const allClosed = (t) => leg.marks.every((mk) => mk[t] >= 3);
+  const allClosed = (t) => leg.marks.every((mk, i) => m.out[i] || mk[t] >= 3);
   const wasDead = CRICKET_TARGETS.includes(d.seg) && allClosed(d.seg);
   if (CRICKET_TARGETS.includes(d.seg)) {
     for (let h = 0; h < d.mult; h++) {
@@ -247,7 +258,7 @@ function applyCricket(m, d, events) {
         st.marks++;
       } else {
         let othersOpen = false;
-        for (let i = 0; i < n; i++) if (i !== p && leg.marks[i][d.seg] < 3) othersOpen = true;
+        for (let i = 0; i < n; i++) if (i !== p && !m.out[i] && leg.marks[i][d.seg] < 3) othersOpen = true;
         if (othersOpen) {
           leg.points[p] += d.seg;
           leg.turnPoints += d.seg;
@@ -259,8 +270,8 @@ function applyCricket(m, d, events) {
   // Egy szám "kimegy", ha ezzel a dobással mindenki lezárta
   if (CRICKET_TARGETS.includes(d.seg) && !wasDead && allClosed(d.seg)) events.push({ type: 'closed', target: d.seg });
   const doneAll = CRICKET_TARGETS.every((t) => leg.marks[p][t] >= 3);
-  const best = Math.max(...leg.points.filter((_, i) => i !== p), 0);
-  if (doneAll && (n === 1 || leg.points[p] >= best)) {
+  const best = Math.max(...leg.points.filter((_, i) => i !== p && !m.out[i]), 0);
+  if (doneAll && leg.points[p] >= best) {
     winLeg(m, events, p, { score: leg.turnPoints });
     return;
   }
@@ -296,8 +307,39 @@ function applyClock(m, d, events) {
   if (leg.turn.length >= 3) endTurn(m, events, {});
 }
 
+// Játékos kiszáll játék közben. Ha csak egy játékos marad, ő nyeri a meccset.
+export function removePlayer(m, i) {
+  if (m.finished || m.out[i]) return [];
+  const events = [];
+  const n = m.config.players.length;
+  m.out[i] = true;
+  const active = m.out.map((o, k) => (o ? -1 : k)).filter((k) => k >= 0);
+  if (active.length === 1) {
+    const w = active[0];
+    m.finished = true;
+    m.winner = w;
+    m.stats[w].won = true;
+    events.push({ type: 'removed', player: i, next: null });
+    events.push({ type: 'matchWon', player: w, darts: [], forfeit: true });
+    return events;
+  }
+  const leg = m.leg;
+  let next = leg.current;
+  if (leg.current === i) {
+    // A kiszálló köre félbemarad: a következő játékos jön
+    next = nextActive(m.out, i, n);
+    leg.current = next;
+    leg.turn = [];
+    leg.turnPoints = 0;
+    if (isX01(m.config.mode)) leg.turnStart = leg.remaining[next];
+  }
+  events.push({ type: 'removed', player: i, next: leg.current === i ? next : leg.current });
+  return events;
+}
+
 export function applyDart(m, d) {
   if (m.finished) return [];
+  if (d && d.out !== undefined) return removePlayer(m, d.out);
   if (!isValidDart(d)) throw new Error('Érvénytelen dobás: ' + JSON.stringify(d));
   const events = [];
   if (isX01(m.config.mode)) applyX01(m, d, events);

@@ -84,8 +84,8 @@ export function chooseAim(match, levelKey) {
   if (c.mode === 'cricket') {
     const n = c.players.length;
     const mine = leg.marks[p];
-    const othersOpen = (t) => leg.marks.some((m, i) => i !== p && m[t] < 3);
-    const best = Math.max(...leg.points.filter((_, i) => i !== p), 0);
+    const othersOpen = (t) => leg.marks.some((m, i) => i !== p && !match.out[i] && m[t] < 3);
+    const best = Math.max(...leg.points.filter((_, i) => i !== p && !match.out[i]), 0);
     const behind = n > 1 && leg.points[p] < best;
     // Ha le vagyunk maradva, pontot gyűjtünk egy már lezárt, de másnál nyitott számon
     if (behind) {

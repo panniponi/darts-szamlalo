@@ -153,9 +153,10 @@ function renderSetup() {
           <input id="newName" type="text" placeholder="Új játékos neve" maxlength="20" autocomplete="off" enterkeyhint="done">
           <button class="btn" type="submit">Hozzáad</button>
         </form>
+        <div class="suggest" id="suggest"></div>
         <p class="label">Bot hozzáadása</p>
         <div class="bots">${BOT_LEVELS.map((l) => `<button class="btn small" data-action="add-bot" data-v="${l.key}">${icon('plus')}${l.label}</button>`).join('')}</div>
-        ${sel.length > 1 ? `<div class="row between order"><span>${sel.map((id) => esc(playerName(id))).join(' → ')}</span><button class="btn small" data-action="shuffle">${icon('shuffle')}Keverés</button></div>` : ''}
+        ${sel.length > 1 ? `<div class="row between order"><span>${sel.map((id) => esc(playerName(id))).join(' → ')}</span><button class="btn small" data-action="shuffle">${icon('shuffle')}Véletlen sorrend</button></div>` : ''}
       </section>
 
       <section class="glass kek">
@@ -228,14 +229,14 @@ function renderBoard(match) {
   const leg = match.leg;
   if (c.mode === 'cricket') {
     const n = c.players.length;
-    const closedAll = (t) => leg.marks.every((m) => m[t] >= 3);
+    const closedAll = (t) => leg.marks.every((m, i) => match.out[i] || m[t] >= 3);
     return `
       <div class="cricket" style="--cols:${n}">
         <div class="cr-head"></div>
-        ${c.players.map((p, i) => `<div class="cr-head ${i === leg.current ? 'cur' : ''}"><span class="nm">${esc(p.name)}</span><b>${leg.points[i]}</b>${legsBadge(match, i)}</div>`).join('')}
+        ${c.players.map((p, i) => `<button class="cr-head ${i === leg.current ? 'cur' : ''} ${match.out[i] ? 'out' : ''}" data-action="kick" data-i="${i}" aria-label="${esc(p.name)} kiszállítása"><span class="nm">${esc(p.name)}</span><b>${match.out[i] ? 'ki' : leg.points[i]}</b>${legsBadge(match, i)}</button>`).join('')}
         ${CRICKET_TARGETS.map((t) => `
           <div class="cr-t ${closedAll(t) ? 'dead' : ''}">${t === 25 ? 'Bull' : t}</div>
-          ${c.players.map((_, i) => `<div class="cr-m ${leg.marks[i][t] >= 3 ? 'closed' : ''} ${i === leg.current ? 'cur' : ''} ${closedAll(t) ? 'dead' : ''}">${MARK[leg.marks[i][t]]}</div>`).join('')}
+          ${c.players.map((_, i) => `<div class="cr-m ${leg.marks[i][t] >= 3 ? 'closed' : ''} ${i === leg.current ? 'cur' : ''} ${closedAll(t) || match.out[i] ? 'dead' : ''}">${MARK[leg.marks[i][t]]}</div>`).join('')}
         `).join('')}
         <div class="cr-t"></div>
         ${c.players.map((_, i) => `<div class="cr-foot">${liveStatLine(match, i)}</div>`).join('')}
@@ -250,7 +251,8 @@ function renderBoard(match) {
       const done = Math.min(leg.pos[i], total);
       sub = `<span class="bar"><span style="width:${(done / total) * 100}%"></span></span>`;
     } else big = leg.remaining[i];
-    return `<div class="pcard ${i === leg.current ? 'cur' : ''}">
+    if (match.out[i]) sub = 'kiszállt';
+    return `<div class="pcard ${i === leg.current ? 'cur' : ''} ${match.out[i] ? 'out' : ''}" data-action="kick" data-i="${i}" role="button" aria-label="${esc(p.name)} kiszállítása">
       <div class="row between"><span class="nm">${esc(p.name)}</span>${legsBadge(match, i)}</div>
       <div class="score">${c.mode === 'clock' ? '<small>cél</small> ' : ''}${big}</div>
       <div class="sub">${sub}</div>
@@ -482,10 +484,13 @@ function announce(events, match) {
         // 501/301: a kör eredménye mindig, 0 is; Cricket: ha nem 0
         parts.push(names ? `${ev.score},${nextUp(ev.next)}` : `${ev.score}`);
       }
+    } else if (ev.type === 'removed') {
+      toast(`${name(ev.player)} kiszállt`);
+      parts.push(`${name(ev.player)} kiszállt.${ev.next !== null ? nextUp(ev.next) : ''}`);
     } else if (ev.type === 'legWon' || ev.type === 'matchWon') {
       audio.fanfare();
       delay = Math.max(delay, audio.FANFARE_MS);
-      const pre = scores && (isX01(c.mode) || (c.mode === 'cricket' && ev.score > 0)) ? `${ev.score}, ` : '';
+      const pre = scores && typeof ev.score === 'number' && (isX01(c.mode) || (c.mode === 'cricket' && ev.score > 0)) ? `${ev.score}, ` : '';
       const what = ev.setWon ? 'szettet' : 'leget';
       // A győztes nevét kikapcsolt neveknél is bemondjuk; a "ki kezd" csak bekapcsolva szól.
       if (ev.type === 'matchWon') parts.push(`${pre}${name(ev.player)} nyert! Gratulálok!`);
@@ -642,6 +647,20 @@ $app.addEventListener('click', (e) => {
       if (i >= 0) settings.selected.splice(i, 1); else settings.selected.push(id);
       saveSettings(); render(); break;
     }
+    case 'kick': {
+      if (!g) break;
+      const i = Number(el.dataset.i);
+      const m = replay(g.config, g.throws).match;
+      if (m.finished || m.out[i]) break;
+      if (!confirm(`${m.config.players[i].name} kiszáll a játékból?`)) break;
+      g.throws.push({ out: i });
+      const after = replay(g.config, g.throws);
+      persistGame();
+      if (after.match.finished) { state.overlayClosed = false; syncHistory(after.match); }
+      announce(after.lastEvents, after.match);
+      render();
+      break;
+    }
     case 'shuffle': {
       const s = settings.selected;
       for (let i = s.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [s[i], s[j]] = [s[j], s[i]]; }
@@ -741,6 +760,21 @@ $app.addEventListener('click', (e) => {
     }
     default: break;
   }
+});
+
+// Gépelés közben a korábban beírt (mentett) nevek felajánlása
+const norm = (x) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+$app.addEventListener('input', (e) => {
+  if (e.target.id !== 'newName') return;
+  const box = document.getElementById('suggest');
+  if (!box) return;
+  const q = norm(e.target.value.trim());
+  if (!q) { box.innerHTML = ''; return; }
+  const hits = players()
+    .filter((p) => !settings.selected.includes(p.id) && norm(p.name).includes(q))
+    .sort((a, b) => norm(a.name).indexOf(q) - norm(b.name).indexOf(q))
+    .slice(0, 6);
+  box.innerHTML = hits.map((p) => `<button class="chip" data-action="pick" data-id="${p.id}">${icon('plus')}${esc(p.name)}</button>`).join('');
 });
 
 $app.addEventListener('submit', (e) => {

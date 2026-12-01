@@ -148,3 +148,32 @@ test('körbe 25 és 50: a 25 kihagyható, az 50 nem', () => {
   r = replay(c50, [...t, S(20, 3)]);
   assert.equal(clockTarget(r.match, 0), 50);
 });
+
+const P3 = [{ id: 'a', name: 'Panni' }, { id: 'b', name: 'Bence' }, { id: 'c', name: 'Csilla' }];
+test('kiszállás: a sorban átugorjuk, a köre félbemarad', () => {
+  const c = cfg('501', { players: P3 });
+  // Panni kör, Bence 1 nyíl után kiszáll -> Csilla jön
+  let r = replay(c, [T20, T20, T20, S(5), { out: 1 }]);
+  assert.equal(r.match.leg.current, 2);
+  assert.equal(r.lastEvents[0].type, 'removed');
+  // Csilla köre után Panni jön, Bence kimarad
+  r = replay(c, [T20, T20, T20, S(5), { out: 1 }, MISS, MISS, MISS]);
+  assert.equal(r.match.leg.current, 0);
+  r = replay(c, [T20, T20, T20, S(5), { out: 1 }, MISS, MISS, MISS, MISS, MISS, MISS]);
+  assert.equal(r.match.leg.current, 2);
+});
+
+test('kiszállás: ha egy játékos marad, ő nyer', () => {
+  const r = replay(cfg('501'), [T20, { out: 0 }]);
+  assert.equal(r.match.finished, true);
+  assert.equal(r.match.winner, 1);
+  assert.equal(r.lastEvents[1].type, 'matchWon');
+});
+
+test('kiszállás cricketben: a kiszállt nyitott száma nem ad pontot tovább', () => {
+  const c = cfg('cricket', { players: P3 });
+  // Panni lezárja a 20-at; Csilla is; Bence kiszáll -> a 20 kiment
+  const t = [T20, MISS, MISS, MISS, MISS, MISS, T20, MISS, MISS, { out: 1 }, T20];
+  const r = replay(c, t);
+  assert.equal(r.match.leg.points[0], 0);
+});
