@@ -321,7 +321,7 @@ function renderGame() {
       `${isClock ? targetBtn() : scoresBtn()}${namesBtn()}${soundBtn()}<button class="icon-btn" data-action="quit" aria-label="Kilépés a főmenübe">${icon('x')}</button>`)}
     <div class="game-layout">
       <div class="board">${last}${renderBoard(match)}</div>
-      <div class="controls ${c.players[cur].bot && !match.finished ? 'busy' : ''}">
+      <div class="controls ${isCr ? 'cr' : ''} ${c.players[cur].bot && !match.finished ? 'busy' : ''}">
         <section class="turncard" aria-live="polite">
           <div class="tc-main">
             <span class="tc-label">${esc(c.players[cur].name)} ${c.players[cur].bot ? 'dob…' : 'dob'}</span>
