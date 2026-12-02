@@ -256,7 +256,10 @@ function renderBoard(match) {
         ${c.players.map((_, i) => `<div class="cr-foot">${liveStatLine(match, i)}</div>`).join('')}
       </div>`;
   }
-  return `<div class="cards ${c.mode === 'clock' ? 'fill' : ''}">${c.players.map((p, i) => {
+  // 3+ játékosnál tömör kártyák (név, előző, átlag balra; pontszám jobbra), 5+ játékosnál 3 oszlopban
+  const n = c.players.length;
+  const compact = n >= 3 ? `compact ${n >= 5 ? 'three' : ''}` : '';
+  return `<div class="cards ${c.mode === 'clock' && n < 3 ? 'fill' : ''} ${compact}">${c.players.map((p, i) => {
     let big; let sub = liveStatLine(match, i);
     if (c.mode === 'clock') {
       const t = clockTarget(match, i);
