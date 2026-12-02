@@ -453,3 +453,14 @@ button.cr-head.cur { background: #c4a0ff1f; }
 .many .tcd { height: clamp(38px, 4.8dvh, 54px); font-size: clamp(22px, min(3.4dvh, 7vw), 34px); }
 .many .term .sum { font-size: clamp(26px, 3.6dvh, 40px); }
 @media (max-height: 700px) { .many .key { min-height: 34px; } .many .mkey { min-height: 32px; } .many .tcd { height: 36px; font-size: 21px; } }
+
+/* Terminál: "kör" és összeg egy sorban, alatta mindig fenntartott hely a kiszállónak,
+   így a kártya magassága nem változik, amikor kiszállóra kerülsz */
+.term { justify-content: center; gap: 2px; }
+.term .t-row { display: flex; align-items: baseline; gap: 8px; min-width: 0; white-space: nowrap; }
+.term .t-row .dim { margin: 0; }
+.term .co-row { height: 1.4em; font-size: clamp(16px, 2.2dvh, 22px); overflow: hidden; }
+.term .co-row .co { font-size: inherit; }
+.term .t-row .sum { line-height: 1; }
+.term .co-row { font-size: clamp(12px, min(2.2dvh, 3.6vw), 20px); word-spacing: 0; letter-spacing: -.02em; }
+.term { padding-left: 21%; padding-right: 8px; }

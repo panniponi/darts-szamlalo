@@ -306,7 +306,7 @@ function renderGame() {
   let hint = '';
   if (isX01(c.mode) && !match.finished) {
     const co = suggestCheckout(leg.remaining[cur], 3 - leg.turn.length, c.doubleOut);
-    if (co) hint = `<span class="dim">kiszálló</span><span class="co">${co.join(' ')}</span>`;
+    if (co) hint = `<span class="co" title="Kiszálló">${co.join(' ')}</span>`;
   }
 
   // Előző kör: dobásonként és összesen
@@ -347,9 +347,9 @@ function renderGame() {
             <div class="tc-darts">${tcDarts}</div>
           </div>
           <div class="term">
-            ${turnSum !== null ? `<span class="dim">kör</span><span class="sum">${turnSum}</span>` : ''}
-            ${isClock && !match.finished ? `<span class="dim">célszám</span><span class="sum">${clockTarget(match, cur)}</span>` : ''}
-            ${hint}
+            ${turnSum !== null ? `<div class="t-row"><span class="dim">kör</span><span class="sum">${turnSum}</span></div>` : ''}
+            ${isClock && !match.finished ? `<div class="t-row"><span class="dim">cél</span><span class="sum">${clockTarget(match, cur)}</span></div>` : ''}
+            ${isX01(c.mode) ? `<div class="t-row co-row">${hint}</div>` : ''}
           </div>
         </section>
         ${isClock ? clockPad(target, g) : `
