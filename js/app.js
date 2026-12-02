@@ -258,7 +258,7 @@ function renderBoard(match) {
   }
   // 3+ játékosnál tömör kártyák (név, előző, átlag balra; pontszám jobbra), 5+ játékosnál 3 oszlopban
   const n = c.players.length;
-  const compact = n >= 3 ? `compact ${n >= 5 ? 'three' : ''}` : '';
+  const compact = n >= 5 ? 'three' : '';
   return `<div class="cards ${c.mode === 'clock' && n < 3 ? 'fill' : ''} ${compact}">${c.players.map((p, i) => {
     let big; let sub = liveStatLine(match, i);
     if (c.mode === 'clock') {
@@ -338,7 +338,7 @@ function renderGame() {
   $app.innerHTML = `
     ${brandHeader(`${sub || 'darts'}${legInfo}`, esc(MODE_LABELS[c.mode]),
       `${isClock ? targetBtn() : scoresBtn()}${namesBtn()}${soundBtn()}<button class="icon-btn" data-action="quit" aria-label="Kilépés a főmenübe">${icon('x')}</button>`)}
-    <div class="game-layout">
+    <div class="game-layout ${c.players.length >= 3 && c.mode !== 'cricket' ? 'many' : ''}">
       <div class="board">${last}${renderBoard(match)}</div>
       <div class="controls ${isCr ? 'cr' : ''} ${c.players[cur].bot && !match.finished ? 'busy' : ''}">
         <section class="turncard" aria-live="polite">

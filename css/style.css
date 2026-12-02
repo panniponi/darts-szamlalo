@@ -436,20 +436,20 @@ button.cr-head.cur { background: #c4a0ff1f; }
 .cricket .cr-head.cur { border-color: var(--color-primary); box-shadow: 0 0 0 1px var(--color-primary), 0 8px 26px color-mix(in srgb, var(--color-primary) 35%, transparent); }
 .lt-sum { font-size: clamp(18px, 2.3dvh, 24px); }
 
-/* Sok játékos (3+): tömör kártyák, hogy minden kártya elférjen */
-.cards.compact { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.cards.compact.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.cards.compact .pcard {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "nm score" "prev score" "sub sub";
-  column-gap: 6px; row-gap: 1px; align-items: center; padding: 6px 10px;
-}
-.cards.compact .pcard > .row { grid-area: nm; min-width: 0; flex-wrap: nowrap; }
-.cards.compact .pcard .nm { font-size: clamp(14px, 1.8dvh, 17px); }
-.cards.compact .pcard .prev { grid-area: prev; }
-.cards.compact .pcard .score { grid-area: score; font-size: clamp(22px, 3.6dvh, 34px); margin: 0; text-align: right; }
-.cards.compact .pcard .sub { grid-area: sub; font-size: 10px; }
-.cards.compact .pcard .score small { display: none; }
-.cards.compact.three .pcard { grid-template-areas: "nm nm" "score score" "prev prev"; padding: 6px 8px; }
-.cards.compact.three .pcard .score { text-align: left; font-size: clamp(20px, 3.2dvh, 30px); }
-.cards.compact.three .pcard .sub { display: none; }
-.cards.compact .badge { font-size: 9px; padding: 3px 5px; }
+/* Sok játékos (3+, nem Cricket): a kártyák rendesek maradnak (nagy szám, teljes név),
+   helyette a beíró rész és a kör-kártya lesz tömörebb */
+.cards.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.many .cards { gap: 6px; }
+.many .pcard { padding: 6px 10px; }
+.many .pcard .nm { white-space: normal; overflow-wrap: anywhere; line-height: 1.15; font-size: clamp(15px, 1.9dvh, 18px); }
+.many .pcard .score { font-size: clamp(30px, 4.6dvh, 46px); margin: 0; }
+.many .cards.three .pcard .score { font-size: clamp(28px, min(4.4dvh, 9vw), 42px); }
+.many .cards.three .pcard .sub { display: none; }
+.many .lastturn { height: clamp(38px, 4.4dvh, 48px); margin-bottom: 6px; }
+.many .controls { gap: 5px; padding-top: 6px; }
+.many .key { min-height: clamp(36px, 4.6dvh, 54px); }
+.many .mkey { min-height: clamp(34px, 4.2dvh, 48px); }
+.many .pad, .many .mults { gap: 5px; }
+.many .tcd { height: clamp(38px, 4.8dvh, 54px); font-size: clamp(22px, min(3.4dvh, 7vw), 34px); }
+.many .term .sum { font-size: clamp(26px, 3.6dvh, 40px); }
+@media (max-height: 700px) { .many .key { min-height: 34px; } .many .mkey { min-height: 32px; } .many .tcd { height: 36px; font-size: 21px; } }
