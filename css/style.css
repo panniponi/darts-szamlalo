@@ -428,3 +428,10 @@ button.cr-head.cur { background: #c4a0ff1f; }
 @media (max-height: 700px) { .controls.cr .key, .controls.cr .pad.six .key { min-height: 40px; } .controls.cr .mkey { min-height: 38px; } }
 .cr-head .prev b { font-family: var(--mono); font-weight: 500; letter-spacing: 0; }
 .cr-head .prev { font-size: clamp(12px, 1.6dvh, 15px); }
+
+/* Cricket: kisebb pontszám és jelek; a soron lévő játékos kerettel kiemelve */
+.cricket .cr-head b { font-size: clamp(20px, 2.6dvh, 28px); }
+.cricket .cr-m { font-size: clamp(16px, 2.3dvh, 24px); }
+.cricket .cr-head { border: 2px solid transparent; }
+.cricket .cr-head.cur { border-color: var(--color-primary); box-shadow: 0 0 0 1px var(--color-primary), 0 8px 26px color-mix(in srgb, var(--color-primary) 35%, transparent); }
+.lt-sum { font-size: clamp(18px, 2.3dvh, 24px); }
