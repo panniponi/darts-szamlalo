@@ -413,3 +413,10 @@ button.cr-head.cur { background: #c4a0ff1f; }
 .prev b { color: var(--color-ink); font-weight: 500; }
 .cr-head .prev { text-align: center; max-width: 100%; }
 .cricket .cr-head .prev b, .cr-head .prev b { font: 500 inherit; font-size: inherit; line-height: inherit; }
+
+/* Stabil elrendezés: a dobások beírásakor semmi nem változtat méretet */
+.lastturn { flex-wrap: nowrap; overflow: hidden; height: clamp(44px, 5.4dvh, 58px); padding-top: 0; padding-bottom: 0; flex: none; }
+.lt-darts { flex: none; }
+.board > .cricket { flex: 1 1 0; min-height: 0; grid-template-rows: auto repeat(7, minmax(0, 1fr)) auto; }
+.cricket .cr-m, .cricket .cr-t { min-height: 0; height: auto; overflow: hidden; line-height: 1; }
+.cricket .cr-head { flex: none; }

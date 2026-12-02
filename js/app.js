@@ -305,7 +305,8 @@ function renderGame() {
   }
 
   // Előző kör: dobásonként és összesen
-  let last = '';
+  // Mindig ott van (üresen is), hogy ne ugráljon a képernyő, amikor megjelenik
+  let last = '<div class="lastturn"><span class="lt-label">előző kör</span><span class="lt-name">–</span></div>';
   const lt = match.lastTurn;
   if (lt) {
     let total = '';
