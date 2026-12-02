@@ -426,3 +426,5 @@ button.cr-head.cur { background: #c4a0ff1f; }
 .controls.cr .pad.six .key { min-height: clamp(42px, 5.8dvh, 72px); }
 .controls.cr .mkey { min-height: clamp(38px, 5dvh, 60px); }
 @media (max-height: 700px) { .controls.cr .key, .controls.cr .pad.six .key { min-height: 40px; } .controls.cr .mkey { min-height: 38px; } }
+.cr-head .prev b { font-family: var(--mono); font-weight: 500; letter-spacing: 0; }
+.cr-head .prev { font-size: clamp(12px, 1.6dvh, 15px); }

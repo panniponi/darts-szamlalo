@@ -222,15 +222,17 @@ function legsBadge(match, i) {
   return `<span class="badge">${parts.join(' · ')}</span>`;
 }
 
-// A játékos előző köre a neve alatt: 501/301 és Cricket: a kör pontja (túldobásnál SOK), Körbe: a nyilak
+// A játékos előző köre a neve alatt: 501/301: a kör pontja (túldobásnál SOK), Cricket és Körbe: a 3 nyíl
 function prevTurn(match, i) {
   const lt = match.lastTurns?.[i];
   let v = '–';
   if (lt) {
     if (lt.bust) v = 'SOK';
-    else if (match.config.mode === 'clock') v = lt.darts.map(dartLabel).join(' ');
+    else if (match.config.mode === 'clock' || match.config.mode === 'cricket') v = lt.darts.map(dartLabel).join(' ');
     else v = lt.score ?? 0;
   }
+  // Cricketben szűk a fejléc: a felirat elmarad, csak a 3 nyíl látszik
+  if (match.config.mode === 'cricket') return `<span class="prev" title="Előző kör">${v === '–' ? '–' : `<b>${v}</b>`}</span>`;
   return `<span class="prev">előző: <b>${v}</b></span>`;
 }
 
