@@ -17,16 +17,19 @@ Magyar nyelvű darts pontszámláló webapp hangos bemondással. Telefonon vagy 
 
 ## Botok
 
-A főmenüben botot is hozzáadhatsz játékosnak, négy szinten. A bot egy valódi táblamodellre céloz, és szintenként eltérő szórással talál. A 3 nyilas átlag nagyjából:
+A főmenüben botot is hozzáadhatsz játékosnak, három szinten. A szinteket egy másik darts-app gépeinek statisztikái alapján állítottam be:
 
-- **Kezdő:** 501 átlag ~21, Cricket MPR ~1,0
-- **Haladó:** átlag ~27, MPR ~1,4
-- **Profi:** átlag ~34, MPR ~1,85 (a referencia-app közepes gépe szerint)
-- **Bajnok:** átlag ~42 (≈ a referencia-app legnehezebb gépe), MPR ~2,75 (becslés)
+| Szint | 501/301 átlag | Cricket MPR |
+|---|---|---|
+| Könnyű | ~20 | ~1,0 |
+| Közepes | ~32 | ~1,9 |
+| Nehéz | ~42 | ~2,75 (becslés) |
+
+A bot egy valódi táblamodellre céloz, és szintenként eltérő szórással talál. 501/301-ben nagyobb a szórása, mint Cricketben, mert a mintául vett gépek is így viselkednek.
 
 **Stratégia:**
 - **501/301:** T20-at dob, a végén a kiszálló-javaslatot követi.
-- **Cricket:** a legnagyobb nyitott számot zárja, pontot gyűjt, ha le van maradva.
+- **Cricket:** a nyitott számok közül véletlenszerűen választ, nem sorban. Pontot gyűjt, ha le van maradva.
 - **Körbe:** a célszámra céloz.
 
 A bot magától dob, kb. 1 mp-enként egy nyilat. A Vissza gomb a bot dobásait is visszaveszi, egészen az utolsó emberi nyílig. A botok nem kerülnek a mentett játékosok és a statisztika közé.
