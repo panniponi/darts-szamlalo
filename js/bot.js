@@ -2,12 +2,13 @@
 
 import { suggestCheckout, isX01, CRICKET_TARGETS, clockTargets } from './engine.js';
 
-// A szórás (mm) a 3 nyilas átlagra hangolva: kb. 20 / 42 / 60 / 71.
+// A szórás (mm) Panni referencia-appja alapján hangolva: a közepes gép Cricketben ~2,1 MPR.
+// Kb.: Kezdő 0,6 MPR / 18 átlag · Haladó 1,4 / 33 · Profi 2,05 / 45 · Bajnok 2,7 / 58.
 export const BOT_LEVELS = [
-  { key: 'kezdo', label: 'Kezdő', sigma: 55 },
-  { key: 'halado', label: 'Haladó', sigma: 24 },
-  { key: 'profi', label: 'Profi', sigma: 15.5 },
-  { key: 'bajnok', label: 'Bajnok', sigma: 12 },
+  { key: 'kezdo', label: 'Kezdő', sigma: 62 },
+  { key: 'halado', label: 'Haladó', sigma: 30 },
+  { key: 'profi', label: 'Profi', sigma: 20 },
+  { key: 'bajnok', label: 'Bajnok', sigma: 15 },
 ];
 
 export function botLevel(key) {
