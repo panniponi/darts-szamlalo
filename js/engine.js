@@ -11,14 +11,53 @@ export function clockTargets(config) {
   return config.clockBull ? CLOCK_TARGETS_50 : CLOCK_TARGETS;
 }
 
-export const MODE_LABELS = { 501: '501', 301: '301', cricket: 'Cricket', clock: 'Körbe' };
+export const MODE_LABELS = {
+  501: '501', 301: '301', cricket: 'Cricket', clock: 'Körbe',
+  killer: 'Killer', shanghai: 'Shanghai', halve: 'Felezős', highscore: 'Pontgyűjtő',
+  golf: 'Golf', bob27: "Bob's 27", co121: '121 kiszálló',
+};
+
+// Körös játékok: hány körből állnak
+export const ROUNDS = { shanghai: 7, highscore: 7, halve: 9, golf: 9, bob27: 20 };
+// Felezős célok sorban: szám, D = bármelyik dupla, T = bármelyik tripla, B = Bull (25/50)
+export const HALVE_TARGETS = [15, 16, 'D', 17, 18, 'T', 19, 20, 'B'];
+export const KILLER_LIVES = 3;
+export const CO121_ATTEMPTS = 5;
+export const CO121_DARTS = 9;
+
+// Cricket: a számok lehetnek véletlenek is (config.cricketNums)
+export function cricketTargets(config) {
+  return config.cricketNums && config.cricketNums.length ? config.cricketNums : CRICKET_TARGETS;
+}
+
+export function isRoundMode(mode) {
+  return mode in ROUNDS;
+}
+
+// A játékos aktuális célja a körös játékokban (null, ha nincs, pl. Pontgyűjtő)
+export function roundTarget(m, p) {
+  const mode = m.config.mode;
+  const t = m.leg.turns ? m.leg.turns[p] : 0;
+  if (mode === 'shanghai' || mode === 'golf' || mode === 'bob27') return t + 1;
+  if (mode === 'halve') return HALVE_TARGETS[Math.min(t, HALVE_TARGETS.length - 1)];
+  return null;
+}
+
+export function targetLabel(t) {
+  if (t === 'D') return 'Dupla';
+  if (t === 'T') return 'Tripla';
+  if (t === 'B') return 'Bull';
+  return t === null || t === undefined ? '' : String(t);
+}
 
 export function isX01(mode) {
   return mode === '501' || mode === '301';
 }
 
 export function statGroup(mode) {
-  return isX01(mode) ? 'x01' : mode;
+  if (isX01(mode)) return 'x01';
+  if (mode === 'cricket' || mode === 'clock') return mode;
+  return 'other';
 }
 
 export function dartLabel(d) {
@@ -131,8 +170,24 @@ function newLeg(config, legNo, out = []) {
     leg.remaining = Array(n).fill(Number(config.mode));
     leg.turnStart = Number(config.mode);
   } else if (config.mode === 'cricket') {
-    leg.marks = config.players.map(() => Object.fromEntries(CRICKET_TARGETS.map((t) => [t, 0])));
+    leg.marks = config.players.map(() => Object.fromEntries(cricketTargets(config).map((t) => [t, 0])));
     leg.points = Array(n).fill(0);
+  } else if (config.mode === 'killer') {
+    leg.lives = Array(n).fill(config.killerLives || KILLER_LIVES);
+    leg.killer = Array(n).fill(false);
+    leg.elim = Array(n).fill(false);
+  } else if (isRoundMode(config.mode)) {
+    const start = config.mode === 'halve' ? 40 : config.mode === 'bob27' ? 27 : 0;
+    leg.score = Array(n).fill(start);
+    leg.turns = Array(n).fill(0);
+    leg.elim = Array(n).fill(false);
+  } else if (config.mode === 'co121') {
+    leg.target = Array(n).fill(121);
+    leg.remaining = Array(n).fill(121);
+    leg.attemptDarts = Array(n).fill(0);
+    leg.attempts = Array(n).fill(0);
+    leg.successes = Array(n).fill(0);
+    leg.turnStart = 121;
   } else {
     leg.pos = Array(n).fill(0);
   }
@@ -156,18 +211,27 @@ export function createMatch(config) {
   };
 }
 
+// A következő, még játékban lévő játékos (kiszállt és kiesett játékosokat átugorja)
+function nextPlayer(m, from) {
+  const n = m.config.players.length;
+  for (let k = 1; k <= n; k++) {
+    const i = (from + k) % n;
+    if (!m.out[i] && !(m.leg.elim && m.leg.elim[i])) return i;
+  }
+  return from;
+}
+
 function endTurn(m, events, extra) {
   const leg = m.leg;
   const p = leg.current;
-  const n = m.config.players.length;
-  const next = nextActive(m.out, p, n);
+  const next = nextPlayer(m, p);
   events.push({ type: 'turnEnd', player: p, next, darts: leg.turn.slice(), ...extra });
   m.lastTurn = { player: p, darts: leg.turn.slice(), ...extra };
   m.lastTurns[p] = m.lastTurn;
   leg.current = next;
   leg.turn = [];
   leg.turnPoints = 0;
-  if (isX01(m.config.mode)) leg.turnStart = leg.remaining[next];
+  if (isX01(m.config.mode) || m.config.mode === 'co121') leg.turnStart = leg.remaining[next];
 }
 
 function recordX01Turn(st, score) {
@@ -252,13 +316,22 @@ function applyCricket(m, d, events) {
   const n = m.config.players.length;
   st.darts++;
   leg.turn.push(d);
+  const targets = cricketTargets(m.config);
+  const cut = !!m.config.cutthroat;
   const allClosed = (t) => leg.marks.every((mk, i) => m.out[i] || mk[t] >= 3);
-  const wasDead = CRICKET_TARGETS.includes(d.seg) && allClosed(d.seg);
-  if (CRICKET_TARGETS.includes(d.seg)) {
+  const wasDead = targets.includes(d.seg) && allClosed(d.seg);
+  if (targets.includes(d.seg)) {
     for (let h = 0; h < d.mult; h++) {
       if (leg.marks[p][d.seg] < 3) {
         leg.marks[p][d.seg]++;
         st.marks++;
+      } else if (cut) {
+        // Cut-throat: a pont azoknak megy, akiknél a szám még nyitott
+        let gave = false;
+        for (let i = 0; i < n; i++) {
+          if (i !== p && !m.out[i] && leg.marks[i][d.seg] < 3) { leg.points[i] += d.seg; gave = true; }
+        }
+        if (gave) { leg.turnPoints += d.seg; st.marks++; }
       } else {
         let othersOpen = false;
         for (let i = 0; i < n; i++) if (i !== p && !m.out[i] && leg.marks[i][d.seg] < 3) othersOpen = true;
@@ -271,10 +344,11 @@ function applyCricket(m, d, events) {
     }
   }
   // Egy szám "kimegy", ha ezzel a dobással mindenki lezárta
-  if (CRICKET_TARGETS.includes(d.seg) && !wasDead && allClosed(d.seg)) events.push({ type: 'closed', target: d.seg });
-  const doneAll = CRICKET_TARGETS.every((t) => leg.marks[p][t] >= 3);
-  const best = Math.max(...leg.points.filter((_, i) => i !== p && !m.out[i]), 0);
-  if (doneAll && leg.points[p] >= best) {
+  if (targets.includes(d.seg) && !wasDead && allClosed(d.seg)) events.push({ type: 'closed', target: d.seg });
+  const doneAll = targets.every((t) => leg.marks[p][t] >= 3);
+  const others = leg.points.filter((_, i) => i !== p && !m.out[i]);
+  const ok = cut ? leg.points[p] <= Math.min(...others, Infinity) : leg.points[p] >= Math.max(...others, 0);
+  if (doneAll && ok) {
     winLeg(m, events, p, { score: leg.turnPoints });
     return;
   }
@@ -330,14 +404,168 @@ export function removePlayer(m, i) {
   let next = leg.current;
   if (leg.current === i) {
     // A kiszálló köre félbemarad: a következő játékos jön
-    next = nextActive(m.out, i, n);
+    next = nextPlayer(m, i);
     leg.current = next;
     leg.turn = [];
     leg.turnPoints = 0;
-    if (isX01(m.config.mode)) leg.turnStart = leg.remaining[next];
+    if (isX01(m.config.mode) || m.config.mode === 'co121') leg.turnStart = leg.remaining[next];
   }
   events.push({ type: 'removed', player: i, next: leg.current === i ? next : leg.current });
   return events;
+}
+
+// ---------- Társasági és gyakorló játékok ----------
+
+// Pontok szerinti befejezés (a körös játékok végén). Egyenlőségnél döntetlen.
+function finishByScore(m, events, p, extra, lowWins = false) {
+  const leg = m.leg;
+  const n = m.config.players.length;
+  const cand = [];
+  for (let i = 0; i < n; i++) if (!m.out[i]) cand.push(i);
+  const val = (i) => (m.config.mode === 'co121' ? leg.successes[i] : leg.score[i]);
+  const best = lowWins ? Math.min(...cand.map(val)) : Math.max(...cand.map(val));
+  const tied = cand.filter((i) => val(i) === best);
+  const last = { player: p, darts: leg.turn.slice(), ...extra };
+  const keep = m.lastTurns[tied[0]];
+  winLeg(m, events, tied[0], { ...extra, finalPlayer: p, tie: tied.length > 1 ? tied : undefined });
+  // A winLeg a győztesnek könyvelné a kört; valójában az utolsó dobó köre volt
+  if (tied[0] !== p) m.lastTurns[tied[0]] = keep;
+  m.lastTurns[p] = last;
+  m.lastTurn = last;
+  if (m.finished && tied.length > 1) { m.tie = tied; tied.forEach((i) => { m.stats[i].won = true; }); }
+}
+
+function roundsDone(m) {
+  const leg = m.leg;
+  const n = m.config.players.length;
+  const R = ROUNDS[m.config.mode];
+  const alive = [];
+  for (let i = 0; i < n; i++) if (!m.out[i] && !leg.elim[i]) alive.push(i);
+  if (m.config.mode === 'bob27' && alive.length <= (n > 1 ? 1 : 0)) return true;
+  return alive.every((i) => leg.turns[i] >= R);
+}
+
+function halveValue(t, d) {
+  if (d.seg === 0) return 0;
+  if (t === 'D') return d.mult === 2 ? d.seg * 2 : 0;
+  if (t === 'T') return d.mult === 3 ? d.seg * 3 : 0;
+  if (t === 'B') return d.seg === 25 ? d.seg * d.mult : 0;
+  return d.seg === t ? d.seg * d.mult : 0;
+}
+
+function golfStrokes(t, d) {
+  if (d.seg !== t) return 5;
+  return d.mult === 3 ? 1 : d.mult === 2 ? 2 : 3;
+}
+
+function applyRound(m, d, events) {
+  const leg = m.leg;
+  const p = leg.current;
+  const st = m.stats[p];
+  const mode = m.config.mode;
+  st.darts++;
+  leg.turn.push(d);
+  const t = roundTarget(m, p);
+  let v = 0;
+  if (mode === 'highscore') v = d.seg * d.mult;
+  else if (mode === 'shanghai') v = d.seg === t ? t * d.mult : 0;
+  else if (mode === 'halve') v = halveValue(t, d);
+  else if (mode === 'bob27') v = d.seg === t && d.mult === 2 ? 2 * t : 0;
+  leg.turnPoints += v;
+  // Shanghai: szimpla + dupla + tripla egy körben a célszámra = azonnali győzelem
+  if (mode === 'shanghai' && leg.turn.length === 3) {
+    const mults = new Set(leg.turn.filter((x) => x.seg === t).map((x) => x.mult));
+    if (mults.has(1) && mults.has(2) && mults.has(3)) {
+      leg.score[p] += leg.turnPoints;
+      leg.turns[p]++;
+      winLeg(m, events, p, { score: leg.turnPoints, shanghai: true });
+      return;
+    }
+  }
+  if (leg.turn.length < 3) return;
+  let extra = { score: leg.turnPoints };
+  if (mode === 'halve') {
+    if (leg.turnPoints === 0) { leg.score[p] = Math.floor(leg.score[p] / 2); extra = { score: 0, halved: true }; } else leg.score[p] += leg.turnPoints;
+  } else if (mode === 'bob27') {
+    if (leg.turnPoints === 0) { leg.score[p] -= 2 * t; extra = { score: -2 * t }; } else leg.score[p] += leg.turnPoints;
+    if (leg.score[p] < 0) { leg.elim[p] = true; extra.elim = true; }
+  } else if (mode === 'golf') {
+    const strokes = Math.min(...leg.turn.map((x) => golfStrokes(t, x)));
+    leg.score[p] += strokes;
+    extra = { score: strokes };
+  } else {
+    leg.score[p] += leg.turnPoints;
+  }
+  st.points += Math.max(0, extra.score);
+  st.turns++;
+  leg.turns[p]++;
+  if (roundsDone(m)) { finishByScore(m, events, p, extra, mode === 'golf'); return; }
+  endTurn(m, events, extra);
+}
+
+function applyKiller(m, d, events) {
+  const leg = m.leg;
+  const p = leg.current;
+  const n = m.config.players.length;
+  const nums = m.config.killerNums || m.config.players.map((_, i) => i + 1);
+  const name = (i) => m.config.players[i].name;
+  m.stats[p].darts++;
+  leg.turn.push(d);
+  if (d.mult === 2 && d.seg >= 1 && d.seg <= 20) {
+    if (!leg.killer[p]) {
+      if (d.seg === nums[p]) { leg.killer[p] = true; events.push({ type: 'note', text: `${name(p)} killer lett!` }); }
+    } else {
+      for (let i = 0; i < n; i++) {
+        if (i === p || m.out[i] || leg.elim[i] || nums[i] !== d.seg) continue;
+        leg.lives[i]--;
+        if (leg.lives[i] <= 0) { leg.elim[i] = true; events.push({ type: 'note', text: `${name(i)} kiesett!` }); }
+        else events.push({ type: 'note', text: `${name(i)}: még ${leg.lives[i]} élet` });
+      }
+    }
+  }
+  const alive = [];
+  for (let i = 0; i < n; i++) if (!m.out[i] && !leg.elim[i]) alive.push(i);
+  if (n > 1 && alive.length === 1) { winLeg(m, events, alive[0], {}); return; }
+  if (leg.turn.length >= 3) endTurn(m, events, {});
+}
+
+function applyCo121(m, d, events) {
+  const leg = m.leg;
+  const p = leg.current;
+  const st = m.stats[p];
+  const n = m.config.players.length;
+  st.darts++;
+  leg.turn.push(d);
+  leg.attemptDarts[p]++;
+  const rem = leg.remaining[p];
+  if (canFinishOneDart(rem, true)) st.coAttempts++;
+  const nr = rem - d.seg * d.mult;
+  const bust = nr < 0 || nr === 1 || (nr === 0 && d.mult !== 2);
+  const newAttempt = () => { leg.attempts[p]++; leg.remaining[p] = leg.target[p]; leg.attemptDarts[p] = 0; };
+  const done = () => {
+    for (let i = 0; i < n; i++) if (!m.out[i] && leg.attempts[i] < CO121_ATTEMPTS) return false;
+    return true;
+  };
+  let extra;
+  if (bust) {
+    leg.remaining[p] = leg.turnStart;
+    extra = { bust: true, score: 0 };
+    if (leg.attemptDarts[p] >= CO121_DARTS) { newAttempt(); extra.failed = true; }
+  } else if (nr === 0) {
+    st.coHits++;
+    if (leg.target[p] > st.highCheckout) st.highCheckout = leg.target[p];
+    leg.successes[p]++;
+    leg.target[p]++;
+    newAttempt();
+    extra = { score: rem, checkout: rem };
+  } else {
+    leg.remaining[p] = nr;
+    if (leg.attemptDarts[p] >= CO121_DARTS) { newAttempt(); extra = { score: leg.turnStart - nr, failed: true }; }
+    else if (leg.turn.length >= 3) extra = { score: leg.turnStart - nr };
+    else return;
+  }
+  if (done()) { finishByScore(m, events, p, extra, false); return; }
+  endTurn(m, events, extra);
 }
 
 export function applyDart(m, d) {
@@ -345,8 +573,12 @@ export function applyDart(m, d) {
   if (d && d.out !== undefined) return removePlayer(m, d.out);
   if (!isValidDart(d)) throw new Error('Érvénytelen dobás: ' + JSON.stringify(d));
   const events = [];
-  if (isX01(m.config.mode)) applyX01(m, d, events);
-  else if (m.config.mode === 'cricket') applyCricket(m, d, events);
+  const mode = m.config.mode;
+  if (isX01(mode)) applyX01(m, d, events);
+  else if (mode === 'cricket') applyCricket(m, d, events);
+  else if (mode === 'killer') applyKiller(m, d, events);
+  else if (isRoundMode(mode)) applyRound(m, d, events);
+  else if (mode === 'co121') applyCo121(m, d, events);
   else applyClock(m, d, events);
   return events;
 }

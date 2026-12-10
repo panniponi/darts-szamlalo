@@ -9,6 +9,21 @@ Magyar nyelvű darts pontszámláló webapp hangos bemondással. Telefonon vagy 
 - **Körbe**: 1-től 20-ig, a végén választhatóan **csak 25** (a Bull is jó, de a 25-öt el kell találni) vagy **25 és 50** (a 25 kihagyható, a Bull rögtön jó; az 50-et el kell találni). Csak a célszám találata számít. A dupla 1, a tripla 2 számot ugrik. Beíráshoz csak a célszám gombjai vannak (pl. 1, D1, T1), és az X, amely a kör maradékát mellének veszi, és jön a következő játékos.
 - **Leg / szett**: választható, alapból egy játék.
 
+**Társasági játékok:**
+- **Killer:** sorsolt saját szám, 3 élet. A saját duplád eltalálásával leszel killer, utána a többiek duplája életet vesz el. Az utolsó játékban maradó nyer.
+- **Shanghai:** 7 kör, 1–7 a célszám, csak a célszám ér pontot. Szimpla + dupla + tripla egy körben azonnali győzelem.
+- **Felezős:** 40-ről indul. A célok: 15, 16, bármely dupla, 17, 18, bármely tripla, 19, 20, Bull. Ha egy körben nem találod a célt, a pontod feleződik.
+- **Pontgyűjtő:** 7 kör, minden pont számít.
+- **Golf:** 9 lyuk (1–9). A kör legjobb nyila adja az ütést: tripla 1, dupla 2, szimpla 3, mellé 5. A kevesebb nyer.
+
+**Gyakorló játékok:**
+- **Bob's 27:** 27-ről indul, D1–D20. A találat hozzáad, ha nincs találat, levonod a dupla értékét. 0 alatt kiesés.
+- **121 kiszálló:** 5 próbálkozás, mindegyikre 9 nyíl, duplával kiszállni. Siker után a cél eggyel nő.
+
+**Cricket-változatok** (a Cricket beállításainál): **Cut-throat** (a pont a még nyitott ellenfeleknek megy, a kevesebb nyer) és **Véletlen számok** (6 sorsolt szám + Bull).
+
+Körös játékokban egyenlő pontnál döntetlen. Minden játék rövid szabálya elérhető a főmenüben a „Szabályok” gombbal, és játék közben a játék nevére koppintva.
+
 ## Játékosok
 
 - **Névjavaslat:** gépeléskor a korábban beírt nevek megjelennek a mező alatt, koppintással felveheted őket.
@@ -71,6 +86,7 @@ A telefonon a legegyszerűbb a GitHub Pages: Settings → Pages → Branch: `mai
 npm test                       # szabálymotor (Node 18+)
 node test/ui-smoke.cjs <mappa> # böngészős füstteszt, Playwright kell, előtte indítsd el a szervert
 node test/ui-bot.cjs <mappa>   # böngészős teszt a botokhoz
+node test/ui-modes.cjs <mappa> # böngészős teszt az új játékmódokhoz
 ```
 
 ## Dizájn

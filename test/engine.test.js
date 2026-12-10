@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { replay, suggestCheckout, clockTarget } from '../js/engine.js';
+import { replay, suggestCheckout, clockTarget, roundTarget } from '../js/engine.js';
 
 const P = [{ id: 'a', name: 'Panni' }, { id: 'b', name: 'Bence' }];
 const cfg = (mode, extra = {}) => ({ mode, doubleOut: true, legsPerSet: 1, setsToWin: 1, players: P, ...extra });
@@ -176,4 +176,95 @@ test('kiszállás cricketben: a kiszállt nyitott száma nem ad pontot tovább',
   const t = [T20, MISS, MISS, MISS, MISS, MISS, T20, MISS, MISS, { out: 1 }, T20];
   const r = replay(c, t);
   assert.equal(r.match.leg.points[0], 0);
+});
+
+// ---------- Társasági és gyakorló játékok ----------
+const turn = (...d) => [...d, ...Array(3 - d.length).fill(MISS)];
+
+test('Killer: saját dupla -> killer, mások duplája életet vesz, utolsó túlélő nyer', () => {
+  const c = cfg('killer', { killerNums: [7, 12] });
+  let r = replay(c, turn(S(12, 2))); // még nem killer: a másik duplája nem számít
+  assert.equal(r.match.leg.lives[1], 3);
+  r = replay(c, [...turn(S(7, 2), S(12, 2)), ...turn()]);
+  assert.equal(r.match.leg.killer[0], true);
+  assert.equal(r.match.leg.lives[1], 2);
+  r = replay(c, [...turn(S(7, 2), S(12, 2), S(12, 2)), ...turn(), S(12, 2)]);
+  assert.equal(r.match.finished, true);
+  assert.equal(r.match.winner, 0);
+});
+
+test('Shanghai: pontozás a célszámra, Shanghai azonnal nyer', () => {
+  const c = cfg('shanghai');
+  let r = replay(c, turn(S(1), S(1, 3), S(2)));
+  assert.equal(r.match.leg.score[0], 4);
+  assert.equal(roundTarget(r.match, 0), 2);
+  r = replay(c, [S(1), S(1, 2), S(1, 3)]);
+  assert.equal(r.lastEvents[0].type, 'matchWon');
+  assert.equal(r.lastEvents[0].shanghai, true);
+});
+
+test('Felezős: találat nélkül feleződik, 40-ről indul', () => {
+  const c = cfg('halve');
+  let r = replay(c, turn(S(15, 3)));
+  assert.equal(r.match.leg.score[0], 85);
+  r = replay(c, turn(S(20)));
+  assert.equal(r.match.leg.score[0], 20);
+  assert.equal(r.lastEvents[0].halved, true);
+});
+
+test('Pontgyűjtő: 7 kör után a több pont nyer, egyenlőség döntetlen', () => {
+  const c = cfg('highscore');
+  let t = [];
+  for (let i = 0; i < 7; i++) t.push(...turn(T20), ...turn(S(20)));
+  let r = replay(c, t);
+  assert.equal(r.match.finished, true);
+  assert.equal(r.match.winner, 0);
+  t = [];
+  for (let i = 0; i < 7; i++) t.push(...turn(S(5)), ...turn(S(5)));
+  r = replay(c, t);
+  assert.deepEqual(r.match.tie, [0, 1]);
+});
+
+test('Golf: a legjobb nyíl számít, a kevesebb nyer', () => {
+  const c = cfg('golf');
+  let r = replay(c, turn(S(1), S(1, 3)));
+  assert.equal(r.match.leg.score[0], 1);
+  r = replay(c, turn());
+  assert.equal(r.match.leg.score[0], 5);
+});
+
+test("Bob's 27: találat hozzáad, hiány levon, 0 alatt kiesés", () => {
+  const solo = cfg('bob27', { players: [P[0]] });
+  let r = replay(solo, turn(S(1, 2), S(1, 2)));
+  assert.equal(r.match.leg.score[0], 31);
+  r = replay(solo, turn());
+  assert.equal(r.match.leg.score[0], 25);
+  const t = [];
+  for (let k = 0; k < 5; k++) t.push(...turn()); // 27-2-4-6-8-10 = -3
+  r = replay(solo, t);
+  assert.equal(r.match.finished, true);
+});
+
+test('121 kiszálló: siker után a cél nő, 9 nyíl egy próbálkozás', () => {
+  const c = cfg('co121', { players: [P[0]] });
+  let r = replay(c, [T20, T20]); // 121-120 = 1 -> túldobás
+  assert.equal(r.lastEvents[0].bust, true);
+  r = replay(c, [T20, T20, MISS, S(1), MISS, MISS, S(10), MISS, MISS]); // 9 nyíl, nem sikerült
+  assert.equal(r.match.leg.attempts[0], 1);
+  assert.equal(r.match.leg.target[0], 121);
+  r = replay(c, [T20, S(1), S(20, 2), MISS, MISS, S(10, 2)]); // 121-60-1-40 = 20 -> D10 kiszáll
+  assert.equal(r.match.leg.successes[0], 1);
+  assert.equal(r.match.leg.target[0], 122);
+});
+
+test('Cut-throat Cricket: a pont a többieknek megy, a kevesebb nyer', () => {
+  const r = replay(cfg('cricket', { cutthroat: true }), [T20, T20, MISS]);
+  assert.equal(r.match.leg.points[0], 0);
+  assert.equal(r.match.leg.points[1], 60);
+});
+
+test('Véletlen Cricket: a beállított számokkal megy', () => {
+  const r = replay(cfg('cricket', { cricketNums: [14, 11, 9, 7, 5, 2, 25] }), [S(14, 3), S(20, 3), MISS]);
+  assert.equal(r.match.leg.marks[0][14], 3);
+  assert.equal(r.match.leg.marks[0][20], undefined);
 });

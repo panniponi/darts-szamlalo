@@ -12,7 +12,7 @@ function seeded(seed) {
 const players = [{ id: 'b1', name: 'Bot A', bot: 'x' }, { id: 'b2', name: 'Bot B', bot: 'x' }];
 
 function playOut(mode, level, rng) {
-  const m = createMatch({ mode, doubleOut: true, legsPerSet: 1, setsToWin: 1, players });
+  const m = createMatch({ mode, doubleOut: true, legsPerSet: 1, setsToWin: 1, players, killerNums: [7, 12] });
   let darts = 0;
   while (!m.finished && darts < 3000) { applyDart(m, botDart(m, level, rng)); darts++; }
   return { m, darts };
@@ -27,7 +27,7 @@ test('táblamodell: középen Bull, felül 20, tripla gyűrű', () => {
   assert.deepEqual(hitAt(0, 200), { seg: 0, mult: 0 });
 });
 
-for (const mode of ['501', '301', 'cricket', 'clock']) {
+for (const mode of ['501', '301', 'cricket', 'clock', 'killer', 'shanghai', 'halve', 'highscore', 'golf', 'bob27', 'co121']) {
   test(`minden szinten végigér a játék: ${mode}`, () => {
     for (const l of BOT_LEVELS) {
       const { m, darts } = playOut(mode, l.key, seeded(42));
@@ -47,4 +47,14 @@ test('a szintek átlaga növekszik (501)', () => {
   });
   console.log('átlagok:', avgs.map((a) => a.toFixed(1)).join(' / '));
   for (let i = 1; i < avgs.length; i++) assert.ok(avgs[i] > avgs[i - 1]);
+});
+
+test('cut-throat és véletlen Cricket botokkal is végigér', () => {
+  for (const extra of [{ cutthroat: true }, { cricketNums: [14, 11, 9, 7, 5, 2, 25] }]) {
+    const m = createMatch({ mode: 'cricket', legsPerSet: 1, setsToWin: 1, players, ...extra });
+    const rng = seeded(7);
+    let n = 0;
+    while (!m.finished && n < 3000) { applyDart(m, botDart(m, 'profi', rng)); n++; }
+    assert.ok(m.finished);
+  }
 });

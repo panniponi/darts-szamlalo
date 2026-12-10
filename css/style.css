@@ -464,3 +464,19 @@ button.cr-head.cur { background: #c4a0ff1f; }
 .term .t-row .sum { line-height: 1; }
 .term .co-row { font-size: clamp(12px, min(2.2dvh, 3.6vw), 20px); word-spacing: 0; letter-spacing: -.02em; }
 .term { padding-left: 21%; padding-right: 8px; }
+
+/* Játékmód-választó csoportokban */
+.group-label { margin: 10px 0 6px; font: 400 10px/1.3 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--color-ink-faint); }
+.chips.modes { margin-bottom: 4px; gap: 6px; }
+.chips.modes .chip { min-height: 40px; padding: 6px 14px; font-size: 15px; }
+.rule-short { margin-top: 10px; }
+.btn .ico, .title-btn .ico { width: 16px; height: 16px; }
+.title-btn { background: none; border: 0; padding: 0; font: inherit; color: inherit; display: inline-flex; align-items: center; gap: 6px; }
+.title-btn .ico { opacity: .6; }
+/* Szabályok ablak */
+.rules-sheet { text-align: left; max-height: 86dvh; overflow: auto; }
+.rules-short { margin: 0; font-weight: 600; }
+.rules-list { margin: 0; padding-left: 20px; display: grid; gap: 8px; color: var(--color-ink-muted); line-height: 1.45; }
+/* Killer: saját szám és killer címke */
+.knum { display: inline-grid; place-items: center; min-width: 28px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--color-ufo); color: #fff; font: 700 12px/1 var(--mono); letter-spacing: 0; }
+.ktag { margin-left: 6px; color: var(--color-danger); font-weight: 600; }

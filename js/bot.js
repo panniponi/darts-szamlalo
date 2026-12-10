@@ -1,6 +1,6 @@
 // Bot játékos: célpontot választ, majd egy valódi táblamodellre "dob" szórással.
 
-import { suggestCheckout, isX01, CRICKET_TARGETS, clockTargets } from './engine.js';
+import { suggestCheckout, isX01, cricketTargets, clockTargets, roundTarget } from './engine.js';
 
 // Három szint, Panni referencia-appjának (DartBot / Rookie–GrandMaster–Legendary) statisztikái alapján.
 // A szórás (mm) játékmódonként külön: sigma = Cricket és Körbe, sigmaX01 = 501/301.
@@ -71,16 +71,17 @@ export function chooseAim(match, levelKey, rng = Math.random) {
   const p = leg.current;
   const strong = levelKey === 'profi' || levelKey === 'bajnok';
 
-  if (isX01(c.mode)) {
+  if (isX01(c.mode) || c.mode === 'co121') {
     const rem = leg.remaining[p];
-    const left = 3 - leg.turn.length;
-    const co = suggestCheckout(rem, left, c.doubleOut);
+    const left = c.mode === 'co121' ? Math.min(3 - leg.turn.length, 9 - leg.attemptDarts[p]) : 3 - leg.turn.length;
+    const doubleOut = c.mode === 'co121' ? true : c.doubleOut;
+    const co = suggestCheckout(rem, left, doubleOut);
     if (co) return LABEL_TO_DART(co[0]);
     if (rem > 60) return { seg: 20, mult: 3 };
     // Előkészítés: olyan szimpla, ami után jó kiszálló marad
     for (const s of [20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1]) {
       const after = rem - s;
-      if (after >= 2 && suggestCheckout(after, 1, c.doubleOut)) return { seg: s, mult: 1 };
+      if (after >= 2 && suggestCheckout(after, 1, doubleOut)) return { seg: s, mult: 1 };
     }
     return { seg: 20, mult: 1 };
   }
@@ -89,8 +90,10 @@ export function chooseAim(match, levelKey, rng = Math.random) {
     const n = c.players.length;
     const mine = leg.marks[p];
     const othersOpen = (t) => leg.marks.some((m, i) => i !== p && !match.out[i] && m[t] < 3);
-    const best = Math.max(...leg.points.filter((_, i) => i !== p && !match.out[i]), 0);
-    const behind = n > 1 && leg.points[p] < best;
+    const CRICKET_TARGETS = cricketTargets(c);
+    const others = leg.points.filter((_, i) => i !== p && !match.out[i]);
+    // Normálban a lemaradó gyűjt pontot; cut-throatban az, akinek több pontja van (a többieknek ad)
+    const behind = n > 1 && (c.cutthroat ? leg.points[p] > Math.min(...others) : leg.points[p] < Math.max(...others, 0));
     const aimAt = (t) => (t === 25 ? { seg: 25, mult: 2 } : { seg: t, mult: 3 });
     // Súlyozott véletlen választás, hogy ne sorban (20, 19, 18…) dobjon
     const pick = (list, weight) => {
@@ -113,6 +116,28 @@ export function chooseAim(match, levelKey, rng = Math.random) {
   }
 
 
+  if (c.mode === 'killer') {
+    const nums = c.killerNums || c.players.map((_, i) => i + 1);
+    if (!leg.killer[p]) return { seg: nums[p], mult: 2 };
+    // A legkevesebb életű ellenfélre dob
+    let tgt = null;
+    c.players.forEach((_, i) => {
+      if (i === p || match.out[i] || leg.elim[i]) return;
+      if (tgt === null || leg.lives[i] < leg.lives[tgt]) tgt = i;
+    });
+    return { seg: nums[tgt ?? p], mult: 2 };
+  }
+  if (c.mode === 'highscore') return { seg: 20, mult: 3 };
+  if (c.mode === 'shanghai' || c.mode === 'golf') return { seg: roundTarget(match, p), mult: 3 };
+  if (c.mode === 'bob27') return { seg: roundTarget(match, p), mult: 2 };
+  if (c.mode === 'halve') {
+    const t = roundTarget(match, p);
+    if (t === 'D') return { seg: 20, mult: 2 };
+    if (t === 'T') return { seg: 20, mult: 3 };
+    if (t === 'B') return { seg: 25, mult: 2 };
+    return { seg: t, mult: 3 };
+  }
+
   // Körbe
   const target = clockTargets(c)[leg.pos[p]];
   if (target === 25 || target === 50) return { seg: 25, mult: 2 };
@@ -122,5 +147,7 @@ export function chooseAim(match, levelKey, rng = Math.random) {
 export function botDart(match, levelKey, rng = Math.random) {
   const aim = chooseAim(match, levelKey, rng);
   const lvl = botLevel(levelKey);
-  return throwAt(aim, isX01(match.config.mode) ? lvl.sigmaX01 : lvl.sigma, rng);
+  const mode = match.config.mode;
+  const x01like = isX01(mode) || mode === 'co121' || mode === 'highscore';
+  return throwAt(aim, x01like ? lvl.sigmaX01 : lvl.sigma, rng);
 }
