@@ -22,7 +22,7 @@ A főmenüben botot is hozzáadhatsz játékosnak, négy szinten. A bot egy val�
 - **Kezdő:** 501 átlag ~21, Cricket MPR ~1,0
 - **Haladó:** átlag ~27, MPR ~1,4
 - **Profi:** átlag ~34, MPR ~1,85 (a referencia-app közepes gépe szerint)
-- **Bajnok:** átlag ~44, MPR ~2,75 (becslés)
+- **Bajnok:** átlag ~42 (≈ a referencia-app legnehezebb gépe), MPR ~2,75 (becslés)
 
 **Stratégia:**
 - **501/301:** T20-at dob, a végén a kiszálló-javaslatot követi.

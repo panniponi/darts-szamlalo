@@ -5,12 +5,12 @@ import { suggestCheckout, isX01, CRICKET_TARGETS, clockTargets } from './engine.
 // A szórás (mm) Panni referencia-appjának statisztikái alapján hangolva, játékmódonként külön:
 // - Cricket (sigma): Kezdő ≈ könnyű gép (MPR ~1,0) · Haladó ~1,4 · Profi ≈ közepes gép (MPR ~1,85) · Bajnok ~2,7
 // - 501/301 (sigmaX01): a referencia-app gépei itt gyengébbek (közepes: átlag 23–39),
-//   ezért külön, nagyobb szórással: Kezdő ~20 · Haladó ~29 · Profi ~33 · Bajnok ~45 átlag.
+//   ezért külön, nagyobb szórással: Kezdő ~21 · Haladó ~27 · Profi ~34 · Bajnok ~42 átlag (≈ a legnehezebb gép, DartBot 1: 41,7).
 export const BOT_LEVELS = [
   { key: 'kezdo', label: 'Kezdő', sigma: 41, sigmaX01: 52 },
   { key: 'halado', label: 'Haladó', sigma: 29, sigmaX01: 38 },
   { key: 'profi', label: 'Profi', sigma: 22, sigmaX01: 30 },
-  { key: 'bajnok', label: 'Bajnok', sigma: 15, sigmaX01: 20 },
+  { key: 'bajnok', label: 'Bajnok', sigma: 15, sigmaX01: 21 },
 ];
 
 export function botLevel(key) {
