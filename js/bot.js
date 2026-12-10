@@ -2,12 +2,13 @@
 
 import { suggestCheckout, isX01, CRICKET_TARGETS, clockTargets } from './engine.js';
 
-// A szórás (mm) Panni referencia-appja alapján hangolva: a közepes gép Cricketben ~2,1 MPR.
-// Kb.: Kezdő 0,6 MPR / 18 átlag · Haladó 1,4 / 33 · Profi 2,05 / 45 · Bajnok 2,7 / 58.
+// A szórás (mm) Panni referencia-appjának statisztikái alapján hangolva:
+// Kezdő ≈ "Rookie" (Cricket MPR ~1,0) · Profi ≈ "GrandMaster" (MPR ~1,9, 501 átlag ~39–42)
+// Haladó a kettő között (MPR ~1,4) · Bajnok a nehéz szint becslése (MPR ~2,7, átlag ~58).
 export const BOT_LEVELS = [
-  { key: 'kezdo', label: 'Kezdő', sigma: 62 },
-  { key: 'halado', label: 'Haladó', sigma: 30 },
-  { key: 'profi', label: 'Profi', sigma: 20 },
+  { key: 'kezdo', label: 'Kezdő', sigma: 41 },
+  { key: 'halado', label: 'Haladó', sigma: 29 },
+  { key: 'profi', label: 'Profi', sigma: 22 },
   { key: 'bajnok', label: 'Bajnok', sigma: 15 },
 ];
 

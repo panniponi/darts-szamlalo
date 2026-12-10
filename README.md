@@ -19,10 +19,10 @@ Magyar nyelvű darts pontszámláló webapp hangos bemondással. Telefonon vagy 
 
 A főmenüben botot is hozzáadhatsz játékosnak, négy szinten. A bot egy valódi táblamodellre céloz, és szintenként eltérő szórással talál. A 3 nyilas átlag nagyjából:
 
-- **Kezdő:** ~18 (Cricket MPR ~0,6)
+- **Kezdő:** ~26 (Cricket MPR ~1,0, a referencia-app könnyű gépe szerint)
 - **Haladó:** ~33 (MPR ~1,4)
-- **Profi:** ~45 (MPR ~2,05, a referencia-app közepes gépe szerint)
-- **Bajnok:** ~58 (MPR ~2,7)
+- **Profi:** ~42 (MPR ~1,85, a referencia-app közepes gépe szerint)
+- **Bajnok:** ~58 (MPR ~2,7, becslés)
 
 **Stratégia:**
 - **501/301:** T20-at dob, a végén a kiszálló-javaslatot követi.
