@@ -2,14 +2,15 @@
 
 import { suggestCheckout, isX01, CRICKET_TARGETS, clockTargets } from './engine.js';
 
-// A szórás (mm) Panni referencia-appjának statisztikái alapján hangolva:
-// Kezdő ≈ "Rookie" (Cricket MPR ~1,0) · Profi ≈ "GrandMaster" (MPR ~1,9, 501 átlag ~39–42)
-// Haladó a kettő között (MPR ~1,4) · Bajnok a nehéz szint becslése (MPR ~2,7, átlag ~58).
+// A szórás (mm) Panni referencia-appjának statisztikái alapján hangolva, játékmódonként külön:
+// - Cricket (sigma): Kezdő ≈ könnyű gép (MPR ~1,0) · Haladó ~1,4 · Profi ≈ közepes gép (MPR ~1,85) · Bajnok ~2,7
+// - 501/301 (sigmaX01): a referencia-app gépei itt gyengébbek (közepes: átlag 23–39),
+//   ezért külön, nagyobb szórással: Kezdő ~20 · Haladó ~29 · Profi ~33 · Bajnok ~45 átlag.
 export const BOT_LEVELS = [
-  { key: 'kezdo', label: 'Kezdő', sigma: 41 },
-  { key: 'halado', label: 'Haladó', sigma: 29 },
-  { key: 'profi', label: 'Profi', sigma: 22 },
-  { key: 'bajnok', label: 'Bajnok', sigma: 15 },
+  { key: 'kezdo', label: 'Kezdő', sigma: 41, sigmaX01: 52 },
+  { key: 'halado', label: 'Haladó', sigma: 29, sigmaX01: 38 },
+  { key: 'profi', label: 'Profi', sigma: 22, sigmaX01: 30 },
+  { key: 'bajnok', label: 'Bajnok', sigma: 15, sigmaX01: 20 },
 ];
 
 export function botLevel(key) {
@@ -119,5 +120,6 @@ export function chooseAim(match, levelKey, rng = Math.random) {
 
 export function botDart(match, levelKey, rng = Math.random) {
   const aim = chooseAim(match, levelKey, rng);
-  return throwAt(aim, botLevel(levelKey).sigma, rng);
+  const lvl = botLevel(levelKey);
+  return throwAt(aim, isX01(match.config.mode) ? lvl.sigmaX01 : lvl.sigma, rng);
 }
