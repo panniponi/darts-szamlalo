@@ -332,6 +332,24 @@ function clockPad(target, g, onlyDouble = false) {
     </div>`;
 }
 
+// Felezős: csak az adott kör céljára számító gombok
+function halvePad(t, g) {
+  if (typeof t === 'number') return clockPad(t, g);
+  if (t === 'B') return clockPad(25, g);
+  const mult = t === 'D' ? 2 : 3;
+  const pre = t === 'D' ? 'D' : 'T';
+  const keys = Array.from({ length: 20 }, (_, i) => [`${pre}${i + 1}`, i + 1, mult]);
+  if (t === 'D') keys.push(['Bull', 25, 2]);
+  return `
+    <div class="pad halve">
+      ${keys.map(([label, seg, m]) => `<button class="key target" data-action="cdart" data-seg="${seg}" data-mult="${m}">${label}</button>`).join('')}
+      <button class="key" data-action="rest" aria-label="A kör maradéka mellé, jön a következő">X</button>
+    </div>
+    <div class="pad bottom clock-bottom">
+      <button class="key word undo" data-action="undo" ${g.throws.length ? '' : 'disabled'}>${icon('undo')}Vissza</button>
+    </div>`;
+}
+
 function renderGame() {
   const g = state.game;
   const { match } = replay(g.config, g.throws);
@@ -403,11 +421,11 @@ function renderGame() {
           <div class="term">
             ${turnSum !== null ? `<div class="t-row"><span class="dim">kör</span><span class="sum">${turnSum}</span></div>` : ''}
             ${isClock && !match.finished ? `<div class="t-row"><span class="dim">cél</span><span class="sum">${clockTarget(match, cur)}</span></div>` : ''}
-            ${rt !== null ? `<div class="t-row"><span class="dim">cél</span><span class="sum">${c.mode === 'bob27' ? `D${rt}` : targetLabel(rt)}</span></div>` : ''}
+            ${rt !== null ? `<div class="t-row"><span class="dim">cél</span><span class="sum ${typeof rt === 'string' ? 'word' : ''}">${c.mode === 'bob27' ? `D${rt}` : targetLabel(rt)}</span></div>` : ''}
             ${coMode ? `<div class="t-row co-row">${hint}</div>` : ''}
           </div>
         </section>
-        ${tgtPad && padTarget !== null ? clockPad(padTarget, g, c.mode === 'bob27') : `
+        ${c.mode === 'halve' && rt !== null ? halvePad(rt, g) : tgtPad && padTarget !== null ? clockPad(padTarget, g, c.mode === 'bob27') : `
         <div class="pad ${isCr ? 'six' : ''}">
           ${(isCr ? crNums : Array.from({ length: 20 }, (_, i) => i + 1)).map(numBtn).join('')}
         </div>
