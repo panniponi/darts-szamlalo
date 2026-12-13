@@ -490,3 +490,6 @@ button.cr-head.cur { background: #c4a0ff1f; }
 /* Killer: a dupla alatt kicsiben, kié */
 .pad.killer .key { flex-direction: column; gap: 4px; }
 .pad.killer .key small { font: 500 clamp(11px, 1.5dvh, 14px)/1.1 var(--sans); opacity: .85; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 4px; }
+
+/* Cricket: X gomb (a kör maradéka mellé) a 0 mellett */
+.controls.cr .pad.bottom { grid-template-columns: 1fr 1fr 1fr 1fr 1.3fr; }

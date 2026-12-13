@@ -5,6 +5,7 @@ Magyar nyelvű darts pontszámláló webapp hangos bemondással. Telefonon vagy 
 ## Játékmódok
 
 - **501 / 301**: sima vagy dupla kiszálló. Túldobásnál (bust) bemondja, hogy „Sok!”, és figyelmeztető hangot ad. A kiszálló-javaslat csak a képernyőn látszik.
+- **Cricket X gomb:** a 0 mellett. Ha a kör hátralévő nyilai mind mellé mentek, egy nyomással lezárja a kört, és jön a következő játékos (nem kell háromszor 0-t nyomni). A Vissza egyben visszavonja.
 - **Cricket**: 15–20 és Bull. Ha egy számot háromszor eltaláltál, onnantól minden újabb találat pontot ér, amíg minden játékos le nem zárta. Az nyer, aki mindent lezárt, és nincs kevesebb pontja senkinél (egyenlő pontnál is nyer). A külső 25 egy, a Bull két találat.
 - **Körbe**: 1-től 20-ig, a végén választhatóan **csak 25** (a Bull is jó, de a 25-öt el kell találni) vagy **25 és 50** (a 25 kihagyható, a Bull rögtön jó; az 50-et el kell találni). Csak a célszám találata számít. A dupla 1, a tripla 2 számot ugrik. Beíráshoz csak a célszám gombjai vannak (pl. 1, D1, T1), és az X, amely a kör maradékát mellének veszi, és jön a következő játékos.
 - **Leg / szett**: választható, alapból egy játék.

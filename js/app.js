@@ -470,6 +470,7 @@ function renderGame() {
           <button class="key" data-action="dart" data-seg="25" ${state.mult === 3 ? 'disabled' : ''}>25</button>
           <button class="key" data-action="bull">Bull</button>
           <button class="key" data-action="miss" aria-label="Mellé, 0 pont">0</button>
+          ${isCr ? '<button class="key" data-action="rest" aria-label="A kör maradéka mellé, jön a következő">X</button>' : ''}
           <button class="key word undo" data-action="undo" ${g.throws.length ? '' : 'disabled'}>${icon('undo')}Vissza</button>
         </div>
         <div class="mults">
