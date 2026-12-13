@@ -41,6 +41,7 @@ export function unlock() {
   try {
     if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
     if (ctx.state === 'suspended') ctx.resume();
+    decodeSample();
   } catch { /* nincs Web Audio */ }
   if ('speechSynthesis' in window && !unlock.done) {
     const u = new SpeechSynthesisUtterance(' ');
@@ -80,6 +81,34 @@ function tone(freq, start, dur, type = 'sine', vol = 0.25) {
 }
 
 // Figyelmeztető hang (túldobás): két mély, recsegős sípolás.
+// Saját jelzőhang (Panni felvétele): Sok, kiesés, Cricketben kiment szám.
+let sampleData = null;
+let sampleBuf = null;
+try {
+  fetch('sounds/jelzes.mp3').then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => { sampleData = b; decodeSample(); }).catch(() => {});
+} catch { /* nincs fetch */ }
+function decodeSample() {
+  if (!ctx || !sampleData || sampleBuf || decodeSample.busy) return;
+  decodeSample.busy = true;
+  ctx.decodeAudioData(sampleData.slice(0), (b) => { sampleBuf = b; }, () => { decodeSample.busy = false; });
+}
+
+// Lejátssza a jelzőhangot; visszaadja, hány ms múlva szólhat a bemondás.
+export function signal() {
+  if (!enabled) return 0;
+  if (navigator.vibrate) navigator.vibrate([120, 60, 200]);
+  decodeSample();
+  if (ctx && sampleBuf) {
+    const src = ctx.createBufferSource();
+    src.buffer = sampleBuf;
+    src.connect(ctx.destination);
+    src.start();
+    return Math.round(sampleBuf.duration * 1000) + 150;
+  }
+  warning();
+  return WARNING_MS;
+}
+
 export function warning() {
   if (!enabled) return;
   tone(220, 0, 0.18, 'square', 0.2);

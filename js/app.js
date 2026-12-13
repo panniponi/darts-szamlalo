@@ -648,21 +648,23 @@ function announce(events, match) {
   // Egy dobás több eseményt is adhat (pl. "20 kiment" + kör vége): egy mondatba fűzzük.
   const parts = [];
   let delay = 0;
+  let sig = false; // saját jelzőhang: Sok, kiesés, Cricketben kiment szám
   for (const ev of events) {
     if (ev.type === 'note') {
       // Killer: "Bence killer lett!", "Panni kiesett!" stb. – mindig szól
       parts.push(ev.text);
       toast(ev.text);
+      if (/kiesett/.test(ev.text)) sig = true;
     } else if (ev.type === 'closed') {
       const label = ev.target === 25 ? 'Bull' : ev.target;
       parts.push(`${label} kiment!`);
+      sig = true;
       toast(`${label} kiment`);
     } else if (ev.type === 'turnEnd') {
       if (ev.bust) {
-        audio.warning();
+        sig = true;
         toast('SOK!', 'bust');
         parts.push(`Sok!${nextUp(ev.next)}`);
-        delay = Math.max(delay, audio.WARNING_MS);
       } else if (isRoundMode(c.mode) || c.mode === 'co121') {
         // Körös és gyakorló játékok: a kör eredménye (ha kérted), a kiesés, majd ki jön és mi a cél
         let res = '';
@@ -675,7 +677,7 @@ function announce(events, match) {
         if (ev.halved) toast('Felezve!');
         const say = [];
         if (scores || ev.halved || ev.checkout || ev.failed) say.push(res);
-        if (ev.elim) { say.push(`${name(ev.player)} kiesett!`); toast(`${name(ev.player)} kiesett`); }
+        if (ev.elim) { sig = true; say.push(`${name(ev.player)} kiesett!`); toast(`${name(ev.player)} kiesett`); }
         const rt = c.mode !== 'highscore' && c.mode !== 'co121' ? roundTarget(match, ev.next) : null;
         const tgt = settings.sayTarget && rt !== null ? `célszám: ${c.mode === 'bob27' ? `dupla ${rt}` : targetLabel(rt)}` : '';
         if (names) say.push(tgt ? `${name(ev.next)} jön, ${tgt}` : `${name(ev.next)} jön!`);
@@ -712,6 +714,8 @@ function announce(events, match) {
       }
     }
   }
+  // A jelzőhang előbb szól, a bemondás utána. Győzelemkor csak a fanfár szól.
+  if (sig && !events.some((e) => e.type === 'legWon' || e.type === 'matchWon')) delay += audio.signal();
   if (parts.length) say(parts.join(' '), delay, c.players);
 }
 
