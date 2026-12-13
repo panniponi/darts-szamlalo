@@ -789,11 +789,10 @@ function undo() {
   render();
 }
 
-// Véletlen Cricket: 6 szám úgy, hogy ne legyen köztük két szomszédos – se a táblán (pl. 20 és 1),
-// se számsorban (pl. 14 és 15).
+// Véletlen Cricket: 6 szám úgy, hogy ne legyen köztük két, a táblán egymás melletti (pl. 20 és 1).
+// Számsorban szomszédos (pl. 14 és 15) lehet.
 const BOARD_ORDER = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
 function neighbours(a, b) {
-  if (Math.abs(a - b) === 1) return true;
   const d = Math.abs(BOARD_ORDER.indexOf(a) - BOARD_ORDER.indexOf(b));
   return d === 1 || d === BOARD_ORDER.length - 1;
 }

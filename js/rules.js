@@ -27,7 +27,7 @@ export const RULES = {
       'Ha mindenki lezárta, a szám „kiment”, nem ér pontot.',
       'Az nyer, aki mindent lezárt, és nincs kevesebb pontja senkinél.',
       'Cut-throat változat: a pont a még nyitott ellenfeleidhez megy, és a kevesebb pont nyer.',
-      'Véletlen számok: a 15–20 helyett minden meccsen 6 sorsolt szám + Bull. Két szomszédos szám nem kerülhet be (se a táblán, se számsorban).',
+      'Véletlen számok: a 15–20 helyett minden meccsen 6 sorsolt szám + Bull. A táblán egymás melletti két szám nem kerülhet be.',
     ],
   },
   clock: {
