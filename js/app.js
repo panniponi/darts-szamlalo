@@ -332,6 +332,28 @@ function clockPad(target, g, onlyDouble = false) {
     </div>`;
 }
 
+// Killer: csak a számító duplák. Ha még nem killer: a saját duplája; ha killer: a bent lévő ellenfelek duplái.
+function killerPad(match, g) {
+  const c = match.config;
+  const leg = match.leg;
+  const p = leg.current;
+  const nums = c.killerNums || c.players.map((_, i) => i + 1);
+  let keys;
+  if (!leg.killer[p]) keys = [[nums[p], 'saját']];
+  else {
+    keys = c.players.map((pl, i) => [i, pl]).filter(([i]) => i !== p && !match.out[i] && !leg.elim[i])
+      .map(([i, pl]) => [nums[i], pl.name]);
+  }
+  return `
+    <div class="pad clock killer" style="--n:${Math.min(keys.length + 1, 4)}">
+      ${keys.map(([num, who]) => `<button class="key target" data-action="cdart" data-seg="${num}" data-mult="2">D${num}<small>${esc(who)}</small></button>`).join('')}
+      <button class="key" data-action="rest" aria-label="A kör maradéka mellé, jön a következő">X</button>
+    </div>
+    <div class="pad bottom clock-bottom">
+      <button class="key word undo" data-action="undo" ${g.throws.length ? '' : 'disabled'}>${icon('undo')}Vissza</button>
+    </div>`;
+}
+
 // Felezős: csak az adott kör céljára számító gombok
 function halvePad(t, g) {
   if (typeof t === 'number') return clockPad(t, g);
@@ -425,7 +447,7 @@ function renderGame() {
             ${coMode ? `<div class="t-row co-row">${hint}</div>` : ''}
           </div>
         </section>
-        ${c.mode === 'halve' && rt !== null ? halvePad(rt, g) : tgtPad && padTarget !== null ? clockPad(padTarget, g, c.mode === 'bob27') : `
+        ${c.mode === 'killer' && !match.finished ? killerPad(match, g) : c.mode === 'halve' && rt !== null ? halvePad(rt, g) : tgtPad && padTarget !== null ? clockPad(padTarget, g, c.mode === 'bob27') : `
         <div class="pad ${isCr ? 'six' : ''}">
           ${(isCr ? crNums : Array.from({ length: 20 }, (_, i) => i + 1)).map(numBtn).join('')}
         </div>

@@ -486,3 +486,7 @@ button.cr-head.cur { background: #c4a0ff1f; }
 .pad.halve .key { min-height: clamp(38px, 5dvh, 58px); font-size: clamp(15px, 2dvh, 20px); }
 .pad.halve .key:last-child:nth-child(21) { grid-column: span 5; }
 .pad.halve .key:last-child:nth-child(22) { grid-column: span 4; }
+
+/* Killer: a dupla alatt kicsiben, kié */
+.pad.killer .key { flex-direction: column; gap: 4px; }
+.pad.killer .key small { font: 500 clamp(11px, 1.5dvh, 14px)/1.1 var(--sans); opacity: .85; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 4px; }
