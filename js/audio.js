@@ -28,7 +28,7 @@ if ('speechSynthesis' in window) {
 
 export function setEnabled(v) {
   enabled = v;
-  if (!v && pending) { clearTimeout(pending.timer); pending = null; }
+  if (!v && seq) { clearTimeout(seq.timer); seq = null; }
   if (!v && 'speechSynthesis' in window) speechSynthesis.cancel();
 }
 
@@ -52,30 +52,54 @@ export function unlock() {
   }
 }
 
-// Ha egy késleltetett bemondás (pl. a jelzőhang után) még nem szólalt meg, amikor jön a következő,
-// nem vész el: a kettő egy mondatba kerül, a helyes sorrendben.
-let pending = null;
+// Bemondás-sor: szövegek és a nevetés (Panni felvétele) egymás után, pl. "Panni kiesett!" → hahaha → "Bence jön!".
+// Sima bemondásnál az új bemondás félbeszakítja a régit (gyors dobásnál ne torlódjon).
+// Ha a sorban nevetés van, az új bemondás nem szakítja félbe, hanem a sor végére kerül.
+export const LAUGH = 'LAUGH';
+let seq = null;
 
-export function speak(text, delay = 0) {
-  if (!enabled || !('speechSynthesis' in window) || !text) return;
-  speechSynthesis.cancel();
-  let wait = Math.max(delay, 60);
-  if (pending) {
-    clearTimeout(pending.timer);
-    text = `${pending.text} ${text}`;
-    wait = Math.max(wait, pending.at - Date.now());
-  }
-  const go = () => {
-    pending = null;
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'hu-HU';
-    if (huVoice) u.voice = huVoice;
-    u.rate = 1.05;
-    speechSynthesis.speak(u);
-  };
-  // Chrome-ban a cancel() utáni azonnali speak néha elnyelődik.
-  pending = { text, at: Date.now() + wait, timer: setTimeout(go, wait) };
+function utter(text, done) {
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'hu-HU';
+  if (huVoice) u.voice = huVoice;
+  u.rate = 1.05;
+  let fired = false;
+  const fin = () => { if (!fired) { fired = true; done(); } };
+  u.onend = fin;
+  u.onerror = fin;
+  speechSynthesis.speak(u);
+  // Ha a böngésző nem jelzi a végét, ennyi idő után biztosan továbblépünk
+  setTimeout(fin, 1500 + text.length * 110);
 }
+
+function step(s) {
+  if (seq !== s) return;
+  const it = s.items.shift();
+  if (it === undefined) { seq = null; return; }
+  if (it === LAUGH) { s.timer = setTimeout(() => step(s), playLaugh()); return; }
+  let text = it;
+  while (typeof s.items[0] === 'string' && s.items[0] !== LAUGH) text += ` ${s.items.shift()}`;
+  utter(text, () => { if (seq === s) s.timer = setTimeout(() => step(s), 40); });
+}
+
+export function speakSeq(items, delay = 0) {
+  items = items.filter(Boolean);
+  if (!enabled || !('speechSynthesis' in window) || !items.length) return;
+  if (seq && seq.protect) { seq.items.push(...items); return; }
+  let wait = Math.max(delay, 60);
+  if (seq) {
+    clearTimeout(seq.timer);
+    // Ami még el sem kezdődött (pl. a fanfár alatt várakozik), nem vész el
+    if (!seq.started) { items = [...seq.items, ...items]; wait = Math.max(wait, seq.at - Date.now()); }
+  }
+  speechSynthesis.cancel();
+  const s = { items, protect: items.includes(LAUGH), started: false, at: Date.now() + wait };
+  seq = s;
+  // Chrome-ban a cancel() utáni azonnali speak néha elnyelődik.
+  s.timer = setTimeout(() => { s.started = true; step(s); }, wait);
+}
+
+export function speak(text, delay = 0) { speakSeq([text], delay); }
 
 function tone(freq, start, dur, type = 'sine', vol = 0.25) {
   if (!ctx) return;
@@ -92,12 +116,11 @@ function tone(freq, start, dur, type = 'sine', vol = 0.25) {
   o.stop(t + dur + 0.02);
 }
 
-// Figyelmeztető hang (túldobás): két mély, recsegős sípolás.
-// Saját jelzőhang (Panni felvétele): Sok, kiesés, Cricketben kiment szám.
+// Nevetés (Panni felvétele): Sok, kiesés, Cricketben kiment szám után szól.
 let sampleData = null;
 let sampleBuf = null;
 try {
-  fetch('sounds/jelzes.mp3').then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => { sampleData = b; decodeSample(); }).catch(() => {});
+  fetch('sounds/nevetes.mp3').then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => { sampleData = b; decodeSample(); }).catch(() => {});
 } catch { /* nincs fetch */ }
 function decodeSample() {
   if (!ctx || !sampleData || sampleBuf || decodeSample.busy) return;
@@ -105,20 +128,18 @@ function decodeSample() {
   ctx.decodeAudioData(sampleData.slice(0), (b) => { sampleBuf = b; }, () => { decodeSample.busy = false; });
 }
 
-// Lejátssza a jelzőhangot; visszaadja, hány ms múlva szólhat a bemondás.
-export function signal() {
+// Lejátssza a nevetést (ha még nem töltődött be, kihagyja – pittyenés nincs); visszaadja a hosszát ms-ben.
+function playLaugh() {
+  decodeSample();
   if (!enabled) return 0;
   if (navigator.vibrate) navigator.vibrate([120, 60, 200]);
-  decodeSample();
-  if (ctx && sampleBuf) {
-    const src = ctx.createBufferSource();
-    src.buffer = sampleBuf;
-    src.connect(ctx.destination);
-    src.start();
-    return Math.round(sampleBuf.duration * 1000) + 150;
-  }
-  warning();
-  return WARNING_MS;
+  if (!ctx || !sampleBuf) return 0;
+  if (ctx.state === 'suspended') ctx.resume();
+  const src = ctx.createBufferSource();
+  src.buffer = sampleBuf;
+  src.connect(ctx.destination);
+  src.start();
+  return Math.round(sampleBuf.duration * 1000) + 100;
 }
 
 export function warning() {

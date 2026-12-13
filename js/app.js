@@ -637,7 +637,11 @@ function spoken(text, list = state.game?.config.players || []) {
   for (const [rx, w] of WORD_FIX) t = t.replace(rx, w);
   return t;
 }
-function say(text, delay = 0, list) { audio.speak(spoken(text, list), delay); }
+// text: szöveg, vagy szövegek és nevetés-jel (audio.LAUGH) listája
+function say(text, delay = 0, list) {
+  const items = (Array.isArray(text) ? text : [text]).map((t) => (t === audio.LAUGH ? t : spoken(t, list)));
+  audio.speakSeq(items, delay);
+}
 
 function announce(events, match) {
   const c = match.config;
@@ -648,23 +652,26 @@ function announce(events, match) {
   // Egy dobás több eseményt is adhat (pl. "20 kiment" + kör vége): egy mondatba fűzzük.
   const parts = [];
   let delay = 0;
-  let sig = false; // saját jelzőhang: Sok, kiesés, Cricketben kiment szám
+  // Nevetés (Panni felvétele) a Sok / kiesés / kiment szám bemondása után, egyszer; győzelemkor a fanfár szól helyette
+  const won = events.some((e) => e.type === 'legWon' || e.type === 'matchWon');
+  const laugh = () => { if (!won && !parts.includes(audio.LAUGH)) parts.push(audio.LAUGH); };
   for (const ev of events) {
     if (ev.type === 'note') {
       // Killer: "Bence killer lett!", "Panni kiesett!" stb. – mindig szól
       parts.push(ev.text);
       toast(ev.text);
-      if (/kiesett/.test(ev.text)) sig = true;
+      if (/kiesett/.test(ev.text)) laugh();
     } else if (ev.type === 'closed') {
       const label = ev.target === 25 ? 'Bull' : ev.target;
       parts.push(`${label} kiment!`);
-      sig = true;
+      laugh();
       toast(`${label} kiment`);
     } else if (ev.type === 'turnEnd') {
       if (ev.bust) {
-        sig = true;
         toast('SOK!', 'bust');
-        parts.push(`Sok!${nextUp(ev.next)}`);
+        parts.push('Sok!');
+        laugh();
+        if (names) parts.push(`${name(ev.next)} jön!`);
       } else if (isRoundMode(c.mode) || c.mode === 'co121') {
         // Körös és gyakorló játékok: a kör eredménye (ha kérted), a kiesés, majd ki jön és mi a cél
         let res = '';
@@ -676,8 +683,8 @@ function announce(events, match) {
         else res = `${ev.score}`;
         if (ev.halved) toast('Felezve!');
         const say = [];
-        // Kiesésnél a jelzőhang után először az szól, hogy ki esett ki
-        if (ev.elim) { sig = true; say.push(`${name(ev.player)} kiesett!`); toast(`${name(ev.player)} kiesett`); }
+        // Kiesésnél először az szól, hogy ki esett ki, utána a nevetés, aztán a többi
+        if (ev.elim) { parts.push(`${name(ev.player)} kiesett!`); laugh(); toast(`${name(ev.player)} kiesett`); }
         if (scores || ev.halved || ev.checkout || ev.failed) say.push(res);
         const rt = c.mode !== 'highscore' && c.mode !== 'co121' ? roundTarget(match, ev.next) : null;
         const tgt = settings.sayTarget && rt !== null ? `célszám: ${c.mode === 'bob27' ? `dupla ${rt}` : targetLabel(rt)}` : '';
@@ -715,9 +722,7 @@ function announce(events, match) {
       }
     }
   }
-  // A jelzőhang előbb szól, a bemondás utána. Győzelemkor csak a fanfár szól.
-  if (sig && !events.some((e) => e.type === 'legWon' || e.type === 'matchWon')) delay += audio.signal();
-  if (parts.length) say(parts.join(' '), delay, c.players);
+  if (parts.length) say(parts, delay, c.players);
 }
 
 function persistGame() {
