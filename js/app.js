@@ -575,7 +575,7 @@ function renderStats() {
       ]);
     }
     return `<section class="glass ${idx % 2 ? 'kek' : ''}">
-      <div class="row between"><h2>${esc(p.name)}</h2><div class="row"><button class="icon-btn" data-action="rename-player" data-id="${p.id}" aria-label="${esc(p.name)} átnevezése">${icon('pencil')}</button><button class="icon-btn" data-action="del-player" data-id="${p.id}" aria-label="${esc(p.name)} törlése">${icon('trash')}</button></div></div>
+      <div class="row between"><h2>${esc(p.name)}</h2><div class="row"><button class="icon-btn" data-action="pron-player" data-id="${p.id}" aria-label="${esc(p.name)} kiejtése">${icon('sound')}</button><button class="icon-btn" data-action="rename-player" data-id="${p.id}" aria-label="${esc(p.name)} átnevezése">${icon('pencil')}</button><button class="icon-btn" data-action="del-player" data-id="${p.id}" aria-label="${esc(p.name)} törlése">${icon('trash')}</button></div></div>
       <div class="tiles">${tiles.join('')}</div>
     </section>`;
   }).join('');
@@ -601,6 +601,28 @@ function renderStats() {
 }
 
 // ---------- Játék működése ----------
+
+// ---------- Kiejtés ----------
+// A magyar hang a dupla mássalhangzót (Panni, Killer) furcsán mondja. A képernyőn a név marad,
+// a hang viszont a "Kiejtés" mezőt mondja, ha meg van adva (pl. "Pan-ni"), különben a nevet magát.
+// A dupla betűt NEM vonjuk össze: a Pannit két n-nel kell mondani.
+const WORD_FIX = [[/killer/gi, 'kil-ler'], [/shanghai/gi, 'Sanghaj']];
+function spokenName(p) {
+  const saved = p.id ? players().find((x) => x.id === p.id) : null;
+  return (saved?.pron || '').trim() || p.name;
+}
+function spoken(text, list = state.game?.config.players || []) {
+  let t = text;
+  const ps = list.filter((p) => p.name).sort((a, b) => b.name.length - a.name.length);
+  if (ps.length) {
+    const map = new Map(ps.map((p) => [p.name, spokenName(p)]));
+    const rx = new RegExp(`(?<!\\p{L})(${ps.map((p) => p.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?!\\p{L})`, 'gu');
+    t = t.replace(rx, (n) => map.get(n) ?? n);
+  }
+  for (const [rx, w] of WORD_FIX) t = t.replace(rx, w);
+  return t;
+}
+function say(text, delay = 0, list) { audio.speak(spoken(text, list), delay); }
 
 function announce(events, match) {
   const c = match.config;
@@ -675,7 +697,7 @@ function announce(events, match) {
       }
     }
   }
-  if (parts.length) audio.speak(parts.join(' '), delay);
+  if (parts.length) say(parts.join(' '), delay, c.players);
 }
 
 function persistGame() {
@@ -766,7 +788,7 @@ function startGame(playerIds) {
   state.screen = 'game';
   keepAwake();
   render();
-  audio.speak(settings.sayNames ? `${config.players[0].name} kezd!` : 'Indulhat a játék!');
+  say(settings.sayNames ? `${config.players[0].name} kezd!` : 'Indulhat a játék!', 0, config.players);
 }
 
 let wakeLock = null;
@@ -897,10 +919,24 @@ $app.addEventListener('click', (e) => {
       break;
     case 'toggle-sound':
       settings.sound = !settings.sound; audio.setEnabled(settings.sound); saveSettings(); render();
-      if (settings.sound) audio.speak('Hang bekapcsolva.');
+      if (settings.sound) say('Hang bekapcsolva.');
       break;
     case 'stats': state.screen = 'stats'; render(); break;
     case 'stats-tab': state.statsTab = el.dataset.v; render(); break;
+    case 'pron-player': {
+      // Csak a hang mondja másképp; a képernyőn a név nem változik.
+      const all = players();
+      const p = all.find((x) => x.id === el.dataset.id);
+      if (!p) break;
+      const input = prompt(`Hogyan mondja a hang? Pl. „Pan-ni”. Üresen: ahogy a név le van írva.`, p.pron || '');
+      if (input === null) break;
+      const pron = input.trim().replace(/\s+/g, ' ').slice(0, 30);
+      if (pron) p.pron = pron; else delete p.pron;
+      store.setPlayers(all);
+      toast(pron ? `Kiejtés: ${pron}` : 'Kiejtés: a név szerint');
+      say(`${p.name} jön!`, 0, [p]);
+      break;
+    }
     case 'rename-player': {
       // A statisztika a játékos azonosítójához tartozik, nem a nevéhez, ezért átnevezéskor megmarad.
       const id = el.dataset.id;

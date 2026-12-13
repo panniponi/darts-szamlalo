@@ -51,7 +51,7 @@ export const store = {
     // Összefésülés: meglévő játékosok és meccsek megmaradnak, az újak hozzáadódnak.
     const players = this.players();
     const ids = new Set(players.map((p) => p.id));
-    for (const p of data.players) if (p && p.id && p.name && !ids.has(p.id)) players.push({ id: p.id, name: p.name });
+    for (const p of data.players) if (p && p.id && p.name && !ids.has(p.id)) players.push({ id: p.id, name: p.name, ...(p.pron ? { pron: String(p.pron).slice(0, 30) } : {}) });
     const history = this.history();
     const hids = new Set(history.map((h) => h.id));
     let added = 0;
