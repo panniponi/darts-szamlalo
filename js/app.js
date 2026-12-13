@@ -676,8 +676,9 @@ function announce(events, match) {
         else res = `${ev.score}`;
         if (ev.halved) toast('Felezve!');
         const say = [];
-        if (scores || ev.halved || ev.checkout || ev.failed) say.push(res);
+        // Kiesésnél a jelzőhang után először az szól, hogy ki esett ki
         if (ev.elim) { sig = true; say.push(`${name(ev.player)} kiesett!`); toast(`${name(ev.player)} kiesett`); }
+        if (scores || ev.halved || ev.checkout || ev.failed) say.push(res);
         const rt = c.mode !== 'highscore' && c.mode !== 'co121' ? roundTarget(match, ev.next) : null;
         const tgt = settings.sayTarget && rt !== null ? `célszám: ${c.mode === 'bob27' ? `dupla ${rt}` : targetLabel(rt)}` : '';
         if (names) say.push(tgt ? `${name(ev.next)} jön, ${tgt}` : `${name(ev.next)} jön!`);

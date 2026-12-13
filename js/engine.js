@@ -499,7 +499,12 @@ function applyRound(m, d, events) {
   st.points += Math.max(0, extra.score);
   st.turns++;
   leg.turns[p]++;
-  if (roundsDone(m)) { finishByScore(m, events, p, extra, mode === 'golf'); return; }
+  if (roundsDone(m)) {
+    // Ha a kiesés dönti el a meccset, akkor is elhangzik, ki esett ki
+    if (extra.elim) events.push({ type: 'note', text: `${m.config.players[p].name} kiesett!` });
+    finishByScore(m, events, p, extra, mode === 'golf');
+    return;
+  }
   endTurn(m, events, extra);
 }
 

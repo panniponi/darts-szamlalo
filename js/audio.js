@@ -28,6 +28,7 @@ if ('speechSynthesis' in window) {
 
 export function setEnabled(v) {
   enabled = v;
+  if (!v && pending) { clearTimeout(pending.timer); pending = null; }
   if (!v && 'speechSynthesis' in window) speechSynthesis.cancel();
 }
 
@@ -51,10 +52,21 @@ export function unlock() {
   }
 }
 
+// Ha egy késleltetett bemondás (pl. a jelzőhang után) még nem szólalt meg, amikor jön a következő,
+// nem vész el: a kettő egy mondatba kerül, a helyes sorrendben.
+let pending = null;
+
 export function speak(text, delay = 0) {
   if (!enabled || !('speechSynthesis' in window) || !text) return;
   speechSynthesis.cancel();
+  let wait = Math.max(delay, 60);
+  if (pending) {
+    clearTimeout(pending.timer);
+    text = `${pending.text} ${text}`;
+    wait = Math.max(wait, pending.at - Date.now());
+  }
   const go = () => {
+    pending = null;
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'hu-HU';
     if (huVoice) u.voice = huVoice;
@@ -62,7 +74,7 @@ export function speak(text, delay = 0) {
     speechSynthesis.speak(u);
   };
   // Chrome-ban a cancel() utáni azonnali speak néha elnyelődik.
-  setTimeout(go, Math.max(delay, 60));
+  pending = { text, at: Date.now() + wait, timer: setTimeout(go, wait) };
 }
 
 function tone(freq, start, dur, type = 'sine', vol = 0.25) {
