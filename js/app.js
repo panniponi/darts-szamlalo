@@ -51,6 +51,8 @@ const namesBtn = () => `<button class="icon-btn" data-action="toggle-names" aria
 
 const settings = Object.assign({ theme: 'panniponi', sound: true, sayNames: true, sayScores: true, sayTarget: true, mode: '501', doubleOut: true, legsPerSet: 1, setsToWin: 1, selected: [] }, store.settings());
 audio.setEnabled(settings.sound);
+audio.setVoice(settings.voice);
+audio.onVoicesChanged(() => { if (state?.screen === 'setup') render(); });
 
 // Kinézet: "panniponi" (alap) vagy "aurora" (Sarki fény)
 // aurora = Sarki fény képes háttérrel; aurora-sima = ugyanez kép nélkül (csak fényfoltok)
@@ -213,6 +215,8 @@ function renderSetup() {
         ${stepper('setsToWin', 'Nyert szett a meccshez')}
       </section>
 
+      ${voiceSection()}
+
       <section class="glass">
         <p class="label">Kinézet</p>
         <div class="segs wrap">${THEMES.map(([k, l]) => `<button class="seg ${settings.theme === k ? 'on' : ''}" data-action="theme" data-v="${k}">${l}</button>`).join('')}</div>
@@ -221,6 +225,17 @@ function renderSetup() {
       <button class="btn grad big" data-action="start" ${sel.length ? '' : 'disabled'}>Indulás</button>
     </div>
     ${state.rules ? renderRules(settings.mode) : ''}`;
+}
+
+// Hangválasztó: ha több magyar hang van a telefonon, itt kiválasztható; a minta a nehéz szavakat mondja.
+function voiceSection() {
+  const vs = audio.huVoices();
+  const cur = audio.currentVoice();
+  return `<section class="glass">
+    <p class="label">Hang</p>
+    ${vs.length > 1 ? `<div class="segs wrap">${vs.map((v) => `<button class="seg ${v.voiceURI === cur ? 'on' : ''}" data-action="voice" data-v="${esc(v.voiceURI)}">${esc(v.name)}</button>`).join('')}</div>` : `<p class="hint">${vs.length ? `Magyar hang: ${esc(vs[0].name)}.` : 'Nem találtam magyar hangot.'} iPhone-on jobb hang tölthető le: Beállítások › Kisegítő lehetőségek › Felolvasott tartalom › Hangok › Magyar › Mariska (továbbfejlesztett). Utána zárd be és nyisd meg újra az appot.</p>`}
+    <button class="btn" data-action="voice-test">${icon('sound')}Próba: „Panni killer lett!”</button>
+  </section>`;
 }
 
 function liveStatLine(match, i) {
@@ -826,6 +841,8 @@ $app.addEventListener('click', (e) => {
     case 'miss': throwDart({ seg: 0, mult: 0 }); break;
     case 'cdart': throwDart({ seg: Number(el.dataset.seg), mult: Number(el.dataset.mult) }); break;
     case 'rest': throwRest(); break;
+    case 'voice': settings.voice = el.dataset.v; audio.setVoice(settings.voice); saveSettings(); render(); say('Panni killer lett!', 0, [{ name: 'Panni' }]); break;
+    case 'voice-test': say('Panni killer lett!', 0, [{ name: 'Panni' }]); break;
     case 'theme': settings.theme = el.dataset.v; saveSettings(); applyTheme(); render(); break;
     case 'clock-end': settings.clockBull = el.dataset.v === '1'; saveSettings(); render(); break;
     case 'undo': state.overlayClosed = false; undo(); break;

@@ -3,16 +3,27 @@
 let ctx = null;
 let enabled = true;
 let huVoice = null;
+let wanted = '';
+let onVoices = null;
+
+// A telefonon lévő magyar hangok (iPhone-on pl. Mariska; a „továbbfejlesztett” változat jobb).
+export function huVoices() {
+  if (!('speechSynthesis' in window)) return [];
+  return speechSynthesis.getVoices().filter((v) => v.lang && v.lang.toLowerCase().startsWith('hu'));
+}
 
 function pickVoice() {
-  if (!('speechSynthesis' in window)) return;
-  const voices = speechSynthesis.getVoices();
-  huVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('hu')) || null;
+  const list = huVoices();
+  huVoice = list.find((v) => v.voiceURI === wanted) || list.find((v) => /enhanced|premium|továbbfejlesztett|prémium/i.test(v.name + v.voiceURI)) || list[0] || null;
 }
+
+export function setVoice(uri) { wanted = uri || ''; pickVoice(); }
+export function currentVoice() { pickVoice(); return huVoice?.voiceURI || ''; }
+export function onVoicesChanged(fn) { onVoices = fn; }
 
 if ('speechSynthesis' in window) {
   pickVoice();
-  speechSynthesis.addEventListener?.('voiceschanged', pickVoice);
+  speechSynthesis.addEventListener?.('voiceschanged', () => { pickVoice(); onVoices?.(); });
 }
 
 export function setEnabled(v) {
