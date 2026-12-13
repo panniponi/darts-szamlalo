@@ -21,7 +21,7 @@ Magyar nyelvű darts pontszámláló webapp hangos bemondással. Telefonon vagy 
 - **Bob's 27:** 27-ről indul, D1–D20. A találat hozzáad, ha nincs találat, levonod a dupla értékét. 0 alatt kiesés.
 - **121 kiszálló:** 5 próbálkozás, mindegyikre 9 nyíl, duplával kiszállni. Siker után a cél eggyel nő.
 
-**Cricket-változatok** (a Cricket beállításainál): **Cut-throat** (a pont a még nyitott ellenfeleknek megy, a kevesebb nyer) és **Véletlen számok** (6 sorsolt szám + Bull).
+**Cricket-változatok** (a Cricket beállításainál): **Cut-throat** (a pont a még nyitott ellenfeleknek megy, a kevesebb nyer) és **Véletlen számok** (6 sorsolt szám + Bull; nincs köztük két szomszédos, se a táblán, pl. 20 és 1, se számsorban, pl. 14 és 15). Az **X** gomb (a kör maradéka mellé) minden módban kék kitöltésű, hogy jól látszódjon.
 
 Körös játékokban egyenlő pontnál döntetlen. Minden játék rövid szabálya elérhető a főmenüben a „Szabályok” gombbal, és játék közben a játék nevére koppintva.
 

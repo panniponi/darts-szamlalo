@@ -789,6 +789,25 @@ function undo() {
   render();
 }
 
+// Véletlen Cricket: 6 szám úgy, hogy ne legyen köztük két szomszédos – se a táblán (pl. 20 és 1),
+// se számsorban (pl. 14 és 15).
+const BOARD_ORDER = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+function neighbours(a, b) {
+  if (Math.abs(a - b) === 1) return true;
+  const d = Math.abs(BOARD_ORDER.indexOf(a) - BOARD_ORDER.indexOf(b));
+  return d === 1 || d === BOARD_ORDER.length - 1;
+}
+function randomCricketNums(shuffle) {
+  for (let tries = 0; tries < 500; tries++) {
+    const pick = [];
+    for (const n of shuffle(BOARD_ORDER)) {
+      if (pick.every((p) => !neighbours(p, n))) pick.push(n);
+      if (pick.length === 6) return pick.sort((a, b) => b - a);
+    }
+  }
+  return [20, 18, 16, 14, 12, 10]; // nem fordulhat elő, csak biztonsági tartalék
+}
+
 function startGame(playerIds) {
   const all = players();
   const config = {
@@ -806,7 +825,7 @@ function startGame(playerIds) {
   const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const nums20 = Array.from({ length: 20 }, (_, i) => i + 1);
   if (config.mode === 'killer') { config.killerNums = shuffle(nums20).slice(0, config.players.length); config.killerLives = KILLER_LIVES; }
-  if (config.mode === 'cricket' && settings.cricketRandom) config.cricketNums = [...shuffle(nums20).slice(0, 6).sort((a, b) => b - a), 25];
+  if (config.mode === 'cricket' && settings.cricketRandom) config.cricketNums = [...randomCricketNums(shuffle), 25];
   state.game = { id: uid(), config, throws: [], startedAt: new Date().toISOString() };
   state.mult = 1;
   state.overlayClosed = false;
