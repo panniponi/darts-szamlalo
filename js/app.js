@@ -5,6 +5,7 @@ import {
 } from './engine.js';
 import { RULES } from './rules.js';
 import * as audio from './audio.js';
+import * as online from './online.js';
 import { store, uid } from './storage.js';
 import { BOT_LEVELS, botLevel, botDart } from './bot.js';
 
@@ -30,6 +31,8 @@ const ICONS = {
   namesOff: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="17" x2="22" y1="8" y2="13"/><line x1="22" x2="17" y1="8" y2="13"/>',
   pencil: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
   target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+  share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/>',
   info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
   trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
 };
@@ -89,6 +92,7 @@ function playerName(id) { return isBot(id) ? botName(id) : players().find((p) =>
 function render() {
   if (state.screen === 'game' && state.game) renderGame();
   else if (state.screen === 'stats') renderStats();
+  else if (state.screen === 'online') renderOnline();
   else { state.screen = 'setup'; renderSetup(); }
   scheduleBot();
 }
@@ -132,7 +136,7 @@ function renderSetup() {
     </div>`;
   const resume = state.game ? `
     <section class="glass resume">
-      <p class="label">Félbehagyott meccs</p>
+      <p class="label">${state.game?.online ? `Online meccs · ${esc(state.game.online.code)}` : 'Félbehagyott meccs'}</p>
       <b>${esc(MODE_LABELS[state.game.config.mode])} · ${state.game.config.players.map((p) => esc(p.name)).join(', ')}</b>
       <div class="row" style="margin-top:14px">
         <button class="btn grad" data-action="resume">Folytatás</button>
@@ -147,6 +151,12 @@ function renderSetup() {
       <span class="pill">Pontszámláló hanggal</span>
       <h1>Te dobsz, <span>én számolok</span></h1>
       ${resume}
+      <section class="glass online-entry">
+        <div class="row between">
+          <div><p class="label" style="margin:0">Online játék</p><p class="hint" style="margin:6px 0 0">Két helyszín, két telefon: mindenki a saját dobását írja be.</p></div>
+          <button class="btn small" data-action="online">${icon('globe')}Online</button>
+        </div>
+      </section>
       <section class="glass">
         <p class="label">Játékosok, dobási sorrendben</p>
         <div class="chips">
@@ -394,6 +404,7 @@ function renderGame() {
   const leg = match.leg;
   const cur = leg.current;
   const legInfo = (c.legsPerSet > 1 || c.setsToWin > 1) ? ` · ${match.legNo + 1}. leg` : '';
+  let legInfoOnline = '';
   let sub = '';
   if (isX01(c.mode)) sub = c.doubleOut ? 'Dupla kiszálló' : 'Sima kiszálló';
   else if (c.mode === 'clock') sub = c.clockBull ? 'Vége: 25 és 50' : 'Vége: 25';
@@ -435,6 +446,11 @@ function renderGame() {
   const tcDarts = [0, 1, 2].map((k) => `<span class="tcd ${leg.turn[k] ? '' : 'empty'}">${leg.turn[k] ? dartLabel(leg.turn[k]) : ''}</span>`).join('');
   const isCr = c.mode === 'cricket';
   const isClock = c.mode === 'clock';
+  // Online: a másik telefonon lévő játékos dobásánál a billentyűzet zárva
+  const waitOnline = !!g.online && cur !== g.online.me;
+  const od = state.online?.data;
+  const oppLeft = g.online && od?.left && od.left !== state.online?.uid ? c.players[1 - g.online.me]?.name : '';
+  if (g.online) legInfoOnline = ` · online ${g.online.code}${state.online?.status === 'offline' ? ' · nincs kapcsolat' : ''}`;
   const target = isClock ? clockTarget(match, cur) : null;
   const tgtPad = isClock || ['shanghai', 'golf', 'bob27'].includes(c.mode);
   const padTarget = isClock ? target : rt;
@@ -445,14 +461,14 @@ function renderGame() {
   };
 
   $app.innerHTML = `
-    ${brandHeader(`${sub || 'darts'}${legInfo}`, `<button class="title-btn" data-action="rules" aria-label="Szabályok">${esc(MODE_LABELS[c.mode])}${icon('info')}</button>`,
+    ${brandHeader(`${sub || 'darts'}${legInfo}${legInfoOnline}`, `<button class="title-btn" data-action="rules" aria-label="Szabályok">${esc(MODE_LABELS[c.mode])}${icon('info')}</button>`,
       `${isClock ? targetBtn() : scoresBtn()}${namesBtn()}${soundBtn()}<button class="icon-btn" data-action="quit" aria-label="Kilépés a főmenübe">${icon('x')}</button>`)}
     <div class="game-layout ${c.players.length >= 3 && c.mode !== 'cricket' ? 'many' : ''}">
       <div class="board">${last}${renderBoard(match)}</div>
-      <div class="controls ${isCr ? 'cr' : ''} ${c.players[cur].bot && !match.finished ? 'busy' : ''}">
+      <div class="controls ${isCr ? 'cr' : ''} ${(c.players[cur].bot || waitOnline) && !match.finished ? 'busy' : ''}">
         <section class="turncard" aria-live="polite">
           <div class="tc-main">
-            <span class="tc-label">${esc(c.players[cur].name)} ${c.players[cur].bot ? 'dob…' : 'dob'}</span>
+            <span class="tc-label">${oppLeft ? `${esc(oppLeft)} kilépett` : `${esc(c.players[cur].name)} ${c.players[cur].bot || waitOnline ? 'dob…' : 'dob'}`}</span>
             <div class="tc-darts">${tcDarts}</div>
           </div>
           <div class="term">
@@ -534,7 +550,7 @@ function renderWinOverlay(match) {
         <table class="mini"><tr><th></th>${heads.map((h) => `<th>${h}</th>`).join('')}</tr>${matchSummaryRows(match)}</table>
         <button class="btn grad big" data-action="rematch">Visszavágó</button>
         <div class="row">
-          <button class="btn" data-action="undo">${icon('undo')}Utolsó dobás vissza</button>
+          ${!state.game?.online || lastThrowOwner(state.game) === state.game.online.me ? `<button class="btn" data-action="undo">${icon('undo')}Utolsó dobás vissza</button>` : ''}
           <button class="btn" data-action="home">Főmenü</button>
         </div>
       </div>
@@ -625,7 +641,7 @@ function renderStats() {
 const WORD_FIX = [[/killer/gi, 'kil-ler'], [/shanghai/gi, 'Sanghaj']];
 function spokenName(p) {
   const saved = p.id ? players().find((x) => x.id === p.id) : null;
-  return (saved?.pron || '').trim() || p.name;
+  return (saved?.pron || p.pron || '').trim() || p.name;
 }
 function spoken(text, list = state.game?.config.players || []) {
   let t = text;
@@ -748,6 +764,7 @@ function throwDart(d) {
   const g = state.game;
   const before = replay(g.config, g.throws).match;
   if (before.finished) return;
+  if (g.online && before.leg.current !== g.online.me) return;
   g.throws.push(d);
   state.mult = 1;
   const { match, lastEvents } = replay(g.config, g.throws);
@@ -756,6 +773,7 @@ function throwDart(d) {
   if (!lastEvents.length) audio.click();
   announce(lastEvents, match);
   render();
+  pushPlay();
 }
 
 // X: a kör hátralévő nyilai mellé mennek, és jön a következő játékos
@@ -763,18 +781,22 @@ function throwRest() {
   const g = state.game;
   const { match } = replay(g.config, g.throws);
   if (match.finished) return;
+  if (g.online && match.leg.current !== g.online.me) return;
   const left = 3 - match.leg.turn.length;
   for (let i = 0; i < left; i++) g.throws.push({ seg: 0, mult: 0, rest: true });
   state.mult = 1;
   const after = replay(g.config, g.throws);
   persistGame();
+  if (after.match.finished) { state.overlayClosed = false; syncHistory(after.match); }
   announce(after.lastEvents, after.match);
   render();
+  pushPlay();
 }
 
 function undo() {
   const g = state.game;
   if (!g.throws.length) return;
+  if (g.online && lastThrowOwner(g) !== g.online.me) { toast('Csak a saját dobásodat vonhatod vissza.'); return; }
   const wasFinished = replay(g.config, g.throws).match.finished;
   // A bot dobásait is visszavesszük, egészen az utolsó emberi nyílig (azt is).
   while (g.throws.length && g.throws[g.throws.length - 1].bot) g.throws.pop();
@@ -787,6 +809,7 @@ function undo() {
   if (wasFinished) syncHistory(replay(g.config, g.throws).match);
   if ('speechSynthesis' in window) speechSynthesis.cancel();
   render();
+  pushPlay();
 }
 
 // Véletlen Cricket: 6 szám úgy, hogy ne legyen köztük két, a táblán egymás melletti (pl. 20 és 1).
@@ -807,8 +830,8 @@ function randomCricketNums(shuffle) {
   return [20, 18, 16, 14, 12, 10]; // nem fordulhat elő, csak biztonsági tartalék
 }
 
-function startGame(playerIds) {
-  const all = players();
+// Meccs-beállítás a főmenü szerint. ps: [{ id, name, bot?, uid?, pron? }]
+function buildConfig(ps) {
   const config = {
     mode: settings.mode,
     doubleOut: isX01(settings.mode) ? !!settings.doubleOut : false,
@@ -816,15 +839,22 @@ function startGame(playerIds) {
     setsToWin: settings.setsToWin,
     clockBull: settings.mode === 'clock' ? !!settings.clockBull : false,
     cutthroat: settings.mode === 'cricket' ? !!settings.cutthroat : false,
-    players: playerIds.map((id) => (isBot(id)
-      ? { id, name: botName(id), bot: id.split(':')[1] }
-      : { id, name: all.find((p) => p.id === id)?.name ?? '?' })),
+    players: ps,
   };
   // Sorsolások a meccs elején (a config része, így a visszajátszás determinisztikus)
   const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const nums20 = Array.from({ length: 20 }, (_, i) => i + 1);
   if (config.mode === 'killer') { config.killerNums = shuffle(nums20).slice(0, config.players.length); config.killerLives = KILLER_LIVES; }
   if (config.mode === 'cricket' && settings.cricketRandom) config.cricketNums = [...randomCricketNums(shuffle), 25];
+  return config;
+}
+
+function startGame(playerIds) {
+  if (state.online) leaveOnline(false);
+  const all = players();
+  const config = buildConfig(playerIds.map((id) => (isBot(id)
+    ? { id, name: botName(id), bot: id.split(':')[1] }
+    : { id, name: all.find((p) => p.id === id)?.name ?? '?' })));
   state.game = { id: uid(), config, throws: [], startedAt: new Date().toISOString() };
   state.mult = 1;
   state.overlayClosed = false;
@@ -901,7 +931,7 @@ $app.addEventListener('click', (e) => {
       saveSettings(); render(); break;
     }
     case 'kick': {
-      if (!g) break;
+      if (!g || g.online) break;
       const i = Number(el.dataset.i);
       const m = replay(g.config, g.throws).match;
       if (m.finished || m.out[i]) break;
@@ -924,20 +954,30 @@ $app.addEventListener('click', (e) => {
         && !confirm('Van egy befejezetlen meccs. Elveted, és újat indítasz?')) return;
       startGame(settings.selected.slice());
       break;
-    case 'resume': state.screen = 'game'; state.overlayClosed = false; keepAwake(); render(); break;
+    case 'resume':
+      if (g?.online && !state.online) reconnectOnline();
+      state.screen = 'game'; state.overlayClosed = false; keepAwake(); render(); break;
     case 'discard':
+      if (g?.online) { if (confirm('Kilépsz az online meccsből? A másik játékos értesítést kap.')) leaveOnline(true); break; }
       if (confirm('Elveted a befejezetlen meccset?')) { state.game = null; store.setCurrent(null); render(); }
       break;
     case 'quit': {
+      if (g?.online) {
+        const fin = replay(g.config, g.throws).match.finished;
+        if (fin || confirm('Kilépsz az online meccsből? A másik játékos értesítést kap.')) leaveOnline(true);
+        break;
+      }
       const finished = replay(g.config, g.throws).match.finished;
       if (finished || !g.throws.length) { if (!finished) { state.game = null; store.setCurrent(null); } state.screen = 'setup'; render(); break; }
       state.screen = 'setup'; render(); // a meccs megmarad, a főmenüből folytatható
       break;
     }
     case 'home':
+      if (g?.online) { leaveOnline(true); break; }
       if (g && replay(g.config, g.throws).match.finished) { state.game = null; store.setCurrent(null); }
       state.screen = 'setup'; render(); break;
     case 'rematch': {
+      if (g.online) { onlineRematch(); break; }
       // Visszavágó: ugyanazok a játékosok, a kezdés egyet forog.
       const ids = g.config.players.map((p) => p.id);
       ids.push(ids.shift());
@@ -968,6 +1008,12 @@ $app.addEventListener('click', (e) => {
       if (settings.sound) say('Hang bekapcsolva.');
       break;
     case 'stats': state.screen = 'stats'; render(); break;
+    case 'online': state.screen = 'online'; render(); break;
+    case 'online-me': settings.onlineMe = el.dataset.id; saveSettings(); render(); break;
+    case 'online-host': onlineHost(); break;
+    case 'online-join': onlineJoin(document.getElementById('joinCode')?.value || ''); break;
+    case 'online-share': shareOnline(); break;
+    case 'online-cancel': leaveOnline(true); state.screen = 'online'; render(); break;
     case 'stats-tab': state.statsTab = el.dataset.v; render(); break;
     case 'pron-player': {
       // Csak a hang mondja másképp; a képernyőn a név nem változik.
@@ -1071,6 +1117,270 @@ $app.addEventListener('change', async (e) => {
   }
   render();
 });
+
+// ---------- Online játék (két telefon, két helyszín) ----------
+// A meccs a Firebase-ben: games/KÓD = { host, guest, play: { gameId, config, throws }, left }.
+// Mindenki a saját dobását írja be; a teljes dobáslistát küldjük, a másik telefon visszajátssza.
+
+function myOnlinePlayer() { return players().find((p) => p.id === settings.onlineMe) || null; }
+const onlineErr = (err) => (/fetch|network|load failed/i.test(err?.message || '') ? 'Nincs internetkapcsolat, vagy nem érhető el a szerver.' : err?.message || 'Ismeretlen hiba.');
+const toArr = (x) => (Array.isArray(x) ? x : x && typeof x === 'object' ? Object.keys(x).sort((a, b) => a - b).map((k) => x[k]) : []);
+const playerOf = (p) => ({ id: p.id, name: p.name, ...(p.pron ? { pron: p.pron } : {}) });
+
+// Ki dobta az utolsó (X-nél: az utolsó csoport) nyilat
+function lastThrowOwner(g) {
+  let k = g.throws.length;
+  if (!k) return null;
+  while (k > 1 && g.throws[k - 1].rest && g.throws[k - 2].rest) k--;
+  return replay(g.config, g.throws.slice(0, k - 1)).match.leg.current;
+}
+
+function renderOnline() {
+  const o = state.online || {};
+  const me = myOnlinePlayer();
+  const humans = players();
+  const back = `<button class="icon-btn" data-action="home" aria-label="Vissza">${icon('back')}</button>`;
+  const err = o.error ? `<p class="hint online-err">${esc(o.error)}</p>` : '';
+  let body = '';
+  if (o.code && o.role === 'host' && !state.game?.online) {
+    body = `
+      <section class="glass online-wait">
+        <p class="label">Meccskód</p>
+        <div class="code">${esc(o.code)}</div>
+        <p class="hint">Küldd el a kódot vagy a linket a másik játékosnak. Amint csatlakozik, indul a meccs, te kezdesz.</p>
+        <button class="btn grad big" data-action="online-share">${icon('share')}Link küldése</button>
+        <p class="hint">${o.status === 'offline' ? 'Kapcsolódás…' : 'Várakozás a másik játékosra…'}</p>
+        <button class="btn" data-action="online-cancel">Mégse</button>
+      </section>`;
+  } else if (o.code && o.role === 'guest' && !state.game?.online) {
+    body = `<section class="glass online-wait"><p class="label">Meccskód</p><div class="code">${esc(o.code)}</div><p class="hint">Csatlakozva, várjuk, hogy induljon a meccs…</p><button class="btn" data-action="online-cancel">Mégse</button></section>`;
+  } else {
+    const modeInfo = [MODE_LABELS[settings.mode],
+      isX01(settings.mode) ? (settings.doubleOut ? 'dupla kiszálló' : 'sima kiszálló') : '',
+      settings.mode === 'cricket' && settings.cutthroat ? 'cut-throat' : '',
+      settings.mode === 'cricket' && settings.cricketRandom ? 'véletlen számok' : '',
+      settings.legsPerSet > 1 || settings.setsToWin > 1 ? `${settings.legsPerSet} leg / ${settings.setsToWin} szett` : ''].filter(Boolean).join(' · ');
+    body = `
+      <section class="glass">
+        <p class="label">Ki vagy te?</p>
+        <div class="chips">${humans.length ? humans.map((p) => `<button class="chip ${p.id === settings.onlineMe ? 'on' : ''}" data-action="online-me" data-id="${p.id}">${esc(p.name)}</button>`).join('') : '<span class="muted small">Előbb a főmenüben add hozzá magadat játékosként.</span>'}</div>
+      </section>
+      <section class="glass kek">
+        <p class="label">Új online meccs</p>
+        <p class="hint" style="margin-top:0">${esc(modeInfo)} <span class="muted">(a főmenüben állítható)</span></p>
+        <button class="btn grad big" data-action="online-host" ${me && !o.busy ? '' : 'disabled'}>Meccs indítása</button>
+      </section>
+      <section class="glass">
+        <p class="label">Csatlakozás kóddal</p>
+        <div class="add-row">
+          <input id="joinCode" type="text" placeholder="pl. K7Q4M" maxlength="8" autocomplete="off" autocapitalize="characters" value="${esc(state.joinCode || '')}">
+          <button class="btn" data-action="online-join" ${me && !o.busy ? '' : 'disabled'}>Csatlakozás</button>
+        </div>
+      </section>`;
+  }
+  $app.innerHTML = `
+    ${brandHeader('panniponi · darts', 'Online játék', back)}
+    <div class="page">${err}${body}</div>`;
+}
+
+function setOnlineError(msg) { state.online = { error: msg }; render(); }
+
+async function onlineHost() {
+  const me = myOnlinePlayer();
+  if (!me) return;
+  if (state.game && !state.game.online && !replay(state.game.config, state.game.throws).match.finished
+    && !confirm('Van egy befejezetlen meccs. Elveted, és online meccset indítasz?')) return;
+  state.online = { busy: true }; render();
+  try {
+    const myId = await online.myUid();
+    let code = online.newCode();
+    for (let i = 0; i < 5 && await online.get(`games/${code}`); i++) code = online.newCode();
+    await online.put(`games/${code}`, { created: Date.now(), host: { uid: myId, ...playerOf(me) } });
+    if (state.game && !state.game.online) { state.game = null; store.setCurrent(null); }
+    state.online = { code, role: 'host', uid: myId };
+    connectOnline();
+  } catch (err) { setOnlineError(onlineErr(err)); return; }
+  render();
+}
+
+async function onlineJoin(raw) {
+  const code = String(raw).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  state.joinCode = code;
+  const me = myOnlinePlayer();
+  if (!me) { setOnlineError('Előbb válaszd ki, ki vagy.'); return; }
+  if (code.length < 4) { setOnlineError('Írd be a meccskódot.'); return; }
+  state.online = { busy: true }; render();
+  try {
+    const myId = await online.myUid();
+    const node = await online.get(`games/${code}`);
+    if (!node || !node.host) { setOnlineError('Nincs ilyen meccs. Ellenőrizd a kódot.'); return; }
+    if (node.left) { setOnlineError('Ez a meccs már lezárult. Kérj új kódot.'); return; }
+    if (node.host.uid === myId) { state.online = { code, role: 'host', uid: myId }; connectOnline(); render(); return; }
+    if (node.guest && node.guest.uid !== myId) { setOnlineError('Ebben a meccsben már ketten vannak.'); return; }
+    if (state.game && !state.game.online && !replay(state.game.config, state.game.throws).match.finished
+      && !confirm('Van egy befejezetlen meccs. Elveted, és csatlakozol?')) { state.online = null; render(); return; }
+    await online.patch(`games/${code}`, { guest: { uid: myId, ...playerOf(me) } });
+    if (state.game && !state.game.online) { state.game = null; store.setCurrent(null); }
+    state.online = { code, role: 'guest', uid: myId };
+    state.joinCode = '';
+    connectOnline();
+  } catch (err) { setOnlineError(onlineErr(err)); return; }
+  render();
+}
+
+function connectOnline() {
+  const o = state.online;
+  o.unwatch?.();
+  o.unwatch = online.watch(`games/${o.code}`, (data) => onRemote(o, data), (st) => {
+    if (state.online !== o || o.status === st) return;
+    const was = o.status;
+    o.status = st;
+    if (st === 'offline' && was === 'online') toast('Nincs kapcsolat – próbálom újra', 'bust');
+    if (st === 'online' && was === 'offline') toast('Újra online');
+    if (st === 'online' && o.dirty) pushPlay();
+    render();
+  });
+}
+
+// Újratöltés után: a mentett online meccshez visszacsatlakozunk
+function reconnectOnline() {
+  const g = state.game;
+  state.online = { code: g.online.code, role: g.online.role, uid: g.online.uid };
+  connectOnline();
+}
+
+function onRemote(o, data) {
+  if (state.online !== o) return;
+  if (!data) return;
+  o.data = data;
+  // A meccs indítója: ha megjött a másik játékos, indul a meccs
+  if (o.role === 'host' && data.guest && !data.play && !o.started) { o.started = true; hostStart(o, data); return; }
+  if (data.left && data.left !== o.uid && !o.leftShown) {
+    o.leftShown = true;
+    const n = (o.role === 'host' ? data.guest : data.host)?.name || 'A másik játékos';
+    toast(`${n} kilépett`, 'bust');
+    say(`${n} kilépett.`);
+    render();
+  }
+  const play = data.play;
+  if (!play?.config) { render(); return; }
+  const throws = toArr(play.throws);
+  const g = state.game;
+  if (!g || !g.online || g.id !== play.gameId) {
+    // Első meccs vagy visszavágó
+    const config = { ...play.config, players: toArr(play.config.players) };
+    const meIdx = config.players.findIndex((p) => p.uid === o.uid);
+    if (meIdx < 0) return;
+    state.game = { id: play.gameId, config, throws, startedAt: new Date().toISOString(), online: { code: o.code, me: meIdx, role: o.role, uid: o.uid } };
+    state.screen = 'game'; state.overlayClosed = false; state.mult = 1;
+    persistGame(); keepAwake(); render();
+    if (!throws.length) say(settings.sayNames ? `${config.players[0].name} kezd!` : 'Indulhat a játék!', 0, config.players);
+    return;
+  }
+  // A saját feltöltésünk visszhangja: a helyi állapot ennél mindig frissebb vagy ugyanaz
+  if (play.by === o.uid) return;
+  const remote = JSON.stringify(throws);
+  const local = JSON.stringify(g.throws);
+  if (remote === local) return;
+  const wasFinished = replay(g.config, g.throws).match.finished;
+  const grew = throws.length > g.throws.length && JSON.stringify(throws.slice(0, g.throws.length)) === local;
+  g.throws = throws;
+  persistGame();
+  const { match, lastEvents } = replay(g.config, throws);
+  if (match.finished || wasFinished) syncHistory(match);
+  if (grew) {
+    if (match.finished) state.overlayClosed = false;
+    if (!lastEvents.length) audio.click();
+    announce(lastEvents, match);
+  } else if ('speechSynthesis' in window) speechSynthesis.cancel();
+  render();
+}
+
+function hostStart(o, data) {
+  const ps = [data.host, data.guest].map((p) => ({ ...playerOf(p), uid: p.uid }));
+  const config = buildConfig(ps);
+  state.game = { id: uid(), config, throws: [], startedAt: new Date().toISOString(), online: { code: o.code, me: 0, role: 'host', uid: o.uid } };
+  state.screen = 'game'; state.overlayClosed = false; state.mult = 1;
+  persistGame(); keepAwake(); render();
+  say(settings.sayNames ? `${config.players[0].name} kezd!` : 'Indulhat a játék!', 0, config.players);
+  pushPlay();
+}
+
+function onlineRematch() {
+  const g = state.game;
+  const ps = g.config.players.slice();
+  ps.push(ps.shift()); // a kezdés egyet forog
+  const config = buildConfig(ps);
+  // A visszavágó ugyanazokkal a szabályokkal megy, mint az előző meccs
+  for (const k of ['mode', 'doubleOut', 'legsPerSet', 'setsToWin', 'clockBull', 'cutthroat']) config[k] = g.config[k];
+  if (config.mode === 'cricket' && !g.config.cricketNums) delete config.cricketNums;
+  if (config.mode === 'cricket' && g.config.cricketNums && !config.cricketNums) config.cricketNums = [...randomCricketNums((a) => a.slice().sort(() => Math.random() - 0.5)), 25];
+  state.game = { id: uid(), config, throws: [], startedAt: new Date().toISOString(), online: { ...g.online, me: config.players.findIndex((p) => p.uid === g.online.uid) } };
+  state.overlayClosed = false; state.mult = 1;
+  persistGame(); render();
+  say(settings.sayNames ? `${config.players[0].name} kezd!` : 'Indulhat a játék!', 0, config.players);
+  pushPlay();
+}
+
+// A helyi állapot feltöltése. Sorban megy, hiba esetén újrapróbálja; mindig a legfrissebb állapotot küldi.
+function pushPlay() {
+  const o = state.online;
+  const g = state.game;
+  if (!o || !g?.online || g.online.code !== o.code) return;
+  const body = { gameId: g.id, config: g.config, throws: g.throws.slice(), by: o.uid || g.online.uid };
+  o.dirty = true;
+  o.latest = body;
+  if (o.pushing) return;
+  o.pushing = true;
+  (async () => {
+    for (let i = 0; state.online === o && o.dirty; ) {
+      const b = o.latest;
+      try {
+        await online.put(`games/${o.code}/play`, b);
+        if (o.latest === b) o.dirty = false;
+        i = 0;
+      } catch {
+        if (o.status !== 'offline') { o.status = 'offline'; toast('Nincs kapcsolat – próbálom újra', 'bust'); render(); }
+        await new Promise((r) => setTimeout(r, Math.min(2000 * ++i, 10000)));
+      }
+    }
+    o.pushing = false;
+  })();
+}
+
+function leaveOnline(notify) {
+  const o = state.online;
+  if (o) {
+    o.unwatch?.();
+    if (notify && o.code && o.uid) online.patch(`games/${o.code}`, { left: o.uid }).catch(() => {});
+  }
+  state.online = null;
+  if (state.game?.online) { state.game = null; store.setCurrent(null); }
+  state.screen = 'setup';
+  render();
+}
+
+async function shareOnline() {
+  const o = state.online;
+  if (!o?.code) return;
+  const link = `${location.origin}${location.pathname}?join=${o.code}`;
+  const text = `Darts online meccs – kód: ${o.code}`;
+  try {
+    if (navigator.share) { await navigator.share({ title: 'Darts', text, url: link }); return; }
+  } catch { /* bezárta a megosztást */ }
+  try { await navigator.clipboard.writeText(`${text}\n${link}`); toast('Link vágólapra másolva'); } catch { prompt('Másold ki a linket:', link); }
+}
+
+// Meghívó link: ?join=KÓD
+{
+  const q = new URLSearchParams(location.search).get('join');
+  if (q) {
+    state.joinCode = q.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    state.screen = 'online';
+    history.replaceState(null, '', location.pathname);
+  }
+}
+if (state.game?.online) reconnectOnline();
 
 if (state.game && replay(state.game.config, state.game.throws).match.finished) {
   state.game = null;

@@ -50,6 +50,17 @@ A bot egy valódi táblamodellre céloz, és szintenként eltérő szórással t
 
 A bot magától dob, kb. 1 mp-enként egy nyilat. A Vissza gomb a bot dobásait is visszaveszi, egészen az utolsó emberi nyílig. A botok nem kerülnek a mentett játékosok és a statisztika közé.
 
+## Online játék (két telefon, két helyszín)
+
+- **Indítás:** főmenü › Online › „Ki vagy te?” (a saját mentett játékosod) › Meccs indítása. A játékmódot a főmenüben kell beállítani előtte. Az app ad egy 5 betűs kódot és egy linket („Link küldése”).
+- **Csatlakozás:** a másik játékos megnyitja a linket (vagy Online › Csatlakozás kóddal), kiválasztja magát, és csatlakozik. Ekkor indul a meccs, az indító kezd.
+- **Játék közben** mindenki a saját telefonján írja be a saját dobását. Amíg a másik dob, a billentyűzet zárva van („Jóska dob…”). Mindkét telefon bemond. A Vissza csak a saját utolsó dobást vonja vissza.
+- **Visszavágó:** bármelyik telefonról, a kezdés egyet forog, a szabályok maradnak.
+- **Kilépés:** az X gombbal; a másik telefon kiírja és bemondja, hogy „… kilépett”.
+- **Statisztika:** mindkét telefon elmenti a meccset, mindenki a saját játékosához látja.
+- **Kapcsolat:** ha megszakad, az app újrapróbálja, és a fejlécben „nincs kapcsolat” látszik. Újratöltés után a főmenüben a „Folytatás” visszacsatlakoztat.
+- **Technika:** Firebase Realtime Database (projekt: `darts-szamlalo`), névtelen belépéssel, külső könyvtár nélkül (REST + élő figyelés, `js/online.js`). Adat: `games/KÓD` = `{ host, guest, play: { gameId, config, throws, by }, left }`. Teszt ál-szerverrel: `node test/mock-firebase.cjs 8790`, majd `node test/ui-online.cjs` és `node test/ui-online-end.cjs`.
+
 ## Bemondás
 
 - **501/301**: a kör összege és a következő játékos (pl. „140. Bence jön!”).
