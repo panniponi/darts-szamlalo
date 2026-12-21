@@ -6,6 +6,7 @@ import {
 import { RULES } from './rules.js';
 import * as audio from './audio.js';
 import * as online from './online.js';
+import * as team from './team.js';
 import { store, uid } from './storage.js';
 import { BOT_LEVELS, botLevel, botDart } from './bot.js';
 
@@ -32,6 +33,8 @@ const ICONS = {
   pencil: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
   target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
   globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+  merge: '<path d="m8 6 4-4 4 4"/><path d="M12 2v10.3a4 4 0 0 1-1.172 2.872L4 22"/><path d="m20 22-5-5"/>',
+  sync: '<path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>',
   share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/>',
   info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
   trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
@@ -632,7 +635,7 @@ function renderStats() {
       ]);
     }
     return `<section class="glass ${idx % 2 ? 'kek' : ''}">
-      <div class="row between"><h2>${esc(p.name)}</h2><div class="row"><button class="icon-btn" data-action="pron-player" data-id="${p.id}" aria-label="${esc(p.name)} kiejtése">${icon('sound')}</button><button class="icon-btn" data-action="rename-player" data-id="${p.id}" aria-label="${esc(p.name)} átnevezése">${icon('pencil')}</button><button class="icon-btn" data-action="del-player" data-id="${p.id}" aria-label="${esc(p.name)} törlése">${icon('trash')}</button></div></div>
+      <div class="row between"><h2>${esc(p.name)}</h2><div class="row"><button class="icon-btn" data-action="pron-player" data-id="${p.id}" aria-label="${esc(p.name)} kiejtése">${icon('sound')}</button><button class="icon-btn" data-action="merge-player" data-id="${p.id}" aria-label="${esc(p.name)} összevonása egy másik játékossal">${icon('merge')}</button><button class="icon-btn" data-action="rename-player" data-id="${p.id}" aria-label="${esc(p.name)} átnevezése">${icon('pencil')}</button><button class="icon-btn" data-action="del-player" data-id="${p.id}" aria-label="${esc(p.name)} törlése">${icon('trash')}</button></div></div>
       <div class="tiles">${tiles.join('')}</div>
     </section>`;
   }).join('');
@@ -646,15 +649,73 @@ function renderStats() {
       </div>
       ${tab === 'x01' ? '<p class="hint" style="margin:0">Kiszállási arány: sikeres kiszállók / kiszállóra dobott nyilak.</p>' : ''}
       ${cards || '<p class="muted">Még nincs játékos.</p>'}
+      ${teamSection()}
       <section class="glass">
         <p class="label">Adatok mentése</p>
-        <p class="hint" style="margin:0 0 14px">A játékosok és a statisztika csak ezen a telefonon, ebben a böngészőben vannak. Időnként mentsd le fájlba.</p>
+        <p class="hint" style="margin:0 0 14px">${team.code() ? 'A közös statisztika a csapatkód alatt mentődik. Fájlba is lementheted, biztonság kedvéért.' : 'A játékosok és a statisztika csak ezen a telefonon, ebben a böngészőben vannak. Időnként mentsd le fájlba.'}</p>
         <div class="row">
           <button class="btn" data-action="export">${icon('download')}Mentés fájlba</button>
           <label class="btn">${icon('upload')}Betöltés fájlból<input type="file" accept="application/json,.json" data-action="import" hidden></label>
         </div>
       </section>
+    </div>
+    ${state.mergeFrom ? mergeOverlay() : ''}`;
+}
+
+// Közös statisztika (csapatkód)
+function teamSection() {
+  const c = team.code();
+  const st = team.status;
+  if (!c) {
+    return `<section class="glass kek">
+      <p class="label">Közös statisztika</p>
+      <p class="hint" style="margin-top:0">Csapatkóddal mindenki telefonján ugyanaz a statisztika látszik. A telefonon lévő játékosok és meccsek is felkerülnek.</p>
+      <div class="add-row">
+        <input id="teamCode" type="text" placeholder="Csapatkód" maxlength="12" autocomplete="off" autocapitalize="characters">
+        <button class="btn" data-action="team-join" ${state.teamBusy ? 'disabled' : ''}>Csatlakozás</button>
+      </div>
+      <button class="btn" data-action="team-create" style="margin-top:12px" ${state.teamBusy ? 'disabled' : ''}>${icon('plus')}Új csapatkód</button>
+      ${state.teamError ? `<p class="hint online-err">${esc(state.teamError)}</p>` : ''}
+    </section>`;
+  }
+  const when = st.at ? st.at.toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' }) : '';
+  const line = st.state === 'syncing' ? 'Szinkronizálás…'
+    : st.state === 'ok' ? `Szinkronizálva ${when}`
+    : st.state === 'offline' ? `Nincs kapcsolat – a változások később töltődnek fel${st.error ? ` (${st.error})` : ''}`
+    : st.state === 'error' ? st.error : '';
+  const pending = Object.keys(store.teamQueue()).length;
+  return `<section class="glass kek">
+    <p class="label">Közös statisztika</p>
+    <div class="row between"><b class="team-code">${esc(team.pretty(c))}</b><button class="btn small" data-action="team-share">${icon('share')}Kód küldése</button></div>
+    <p class="hint">${esc(line)}${pending ? ` · ${pending} feltöltésre vár` : ''}</p>
+    <div class="row">
+      <button class="btn small" data-action="team-sync">${icon('sync')}Frissítés</button>
+      <button class="btn small" data-action="team-leave">Kilépés a csapatból</button>
+    </div>
+  </section>`;
+}
+
+function mergeOverlay() {
+  const all = players();
+  const from = all.find((p) => p.id === state.mergeFrom);
+  if (!from) return '';
+  const count = (id) => store.history().filter((h) => h.players.includes(id)).length;
+  return `
+    <div class="overlay" data-action="merge-cancel">
+      <div class="sheet glass">
+        <h1>Összevonás: <span>${esc(from.name)}</span></h1>
+        <p class="hint">Kivel ugyanaz az ember? ${esc(from.name)} ${count(from.id)} meccse átkerül hozzá, ${esc(from.name)} pedig eltűnik a listából${team.code() ? ' (mindenkinél)' : ''}.</p>
+        <div class="merge-list">${all.filter((p) => p.id !== from.id).map((p) => `<button class="btn" data-action="merge-to" data-id="${p.id}">${esc(p.name)} <span class="muted">· ${count(p.id)} meccs</span></button>`).join('') || '<p class="muted">Nincs másik játékos.</p>'}</div>
+        <button class="btn" data-action="merge-cancel">Mégse</button>
+      </div>
     </div>`;
+}
+
+// Szinkron: indításkor, a statisztika megnyitásakor és amikor visszatérsz az apphoz
+team.onStatus(() => { if (state.screen === 'stats') render(); });
+function teamSync() {
+  if (!team.code()) return;
+  team.sync().then((changed) => { if (changed && (state.screen === 'stats' || state.screen === 'setup')) render(); });
 }
 
 // ---------- Játék működése ----------
@@ -1036,7 +1097,40 @@ $app.addEventListener('click', (e) => {
       settings.sound = !settings.sound; audio.setEnabled(settings.sound); saveSettings(); render();
       if (settings.sound) say('Hang bekapcsolva.');
       break;
-    case 'stats': state.screen = 'stats'; render(); break;
+    case 'stats': state.screen = 'stats'; render(); teamSync(); break;
+    case 'team-create': case 'team-join': {
+      const typed = document.getElementById('teamCode')?.value || '';
+      state.teamBusy = true; state.teamError = ''; render();
+      const job = a === 'team-create' ? team.create() : team.join(typed);
+      job.then(() => { toast(a === 'team-create' ? 'Csapat létrehozva' : 'Csatlakoztál a csapathoz', 'win'); })
+        .catch((err) => { state.teamError = onlineErr(err); })
+        .finally(() => { state.teamBusy = false; render(); });
+      break;
+    }
+    case 'team-sync': teamSync(); break;
+    case 'team-share': {
+      const text = `Darts közös statisztika – csapatkód: ${team.pretty(team.code())}\nAz appban: Statisztika › Közös statisztika › Csatlakozás.`;
+      (navigator.share ? navigator.share({ title: 'Darts csapatkód', text }) : navigator.clipboard.writeText(text).then(() => toast('Kód vágólapra másolva'))).catch(() => {});
+      break;
+    }
+    case 'team-leave':
+      if (confirm('Kilépsz a csapatból? A statisztika ezen a telefonon megmarad, de nem frissül tovább.')) { team.leave(); render(); }
+      break;
+    case 'merge-player': state.mergeFrom = el.dataset.id; render(); break;
+    case 'merge-cancel': if (e.target === el || el.tagName === 'BUTTON') { state.mergeFrom = null; render(); } break;
+    case 'merge-to': {
+      const from = players().find((p) => p.id === state.mergeFrom);
+      const to = players().find((p) => p.id === el.dataset.id);
+      if (!from || !to || !confirm(`${from.name} és ${to.name} ugyanaz az ember? ${from.name} meccsei ${to.name} nevén maradnak.`)) break;
+      team.merge(from.id, to.id);
+      settings.selected = [...new Set(settings.selected.map((x) => (x === from.id ? to.id : x)))];
+      if (settings.onlineMe === from.id) settings.onlineMe = to.id;
+      saveSettings();
+      state.mergeFrom = null;
+      toast(`Összevonva: ${to.name}`, 'win');
+      render();
+      break;
+    }
     case 'online': state.screen = 'online'; render(); break;
     case 'online-me': settings.onlineMe = el.dataset.id; saveSettings(); render(); break;
     case 'online-host': onlineHost(); break;
@@ -1085,7 +1179,7 @@ $app.addEventListener('click', (e) => {
     }
     case 'del-player': {
       const id = el.dataset.id;
-      if (!confirm(`Törlöd ${playerName(id)} játékost? A statisztikája is eltűnik a listából.`)) return;
+      if (!confirm(`Törlöd ${playerName(id)} játékost? A statisztikája is eltűnik a listából${team.code() ? " – a csapatban mindenkinél" : ""}.`)) return;
       store.setPlayers(players().filter((p) => p.id !== id));
       settings.selected = settings.selected.filter((x) => x !== id);
       saveSettings(); render(); break;
@@ -1410,6 +1504,9 @@ async function shareOnline() {
   }
 }
 if (state.game?.online) reconnectOnline();
+teamSync();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') teamSync(); });
+window.addEventListener('online', () => teamSync());
 
 if (state.game && replay(state.game.config, state.game.throws).match.finished) {
   state.game = null;

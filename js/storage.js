@@ -23,11 +23,32 @@ function write(key, value) {
   } catch { /* privát mód, tele tárhely */ }
 }
 
+// Változásfigyelő (a közös statisztika szinkronjához): mit tettünk be / írtunk át, és mit töröltünk.
+const listeners = [];
+function diff(prev, next) {
+  const before = new Map(prev.map((x) => [x.id, JSON.stringify(x)]));
+  const ids = new Set(next.map((x) => x.id));
+  return {
+    upserts: next.filter((x) => before.get(x.id) !== JSON.stringify(x)),
+    removed: prev.filter((x) => !ids.has(x.id)).map((x) => x.id),
+  };
+}
+function setList(key, kind, v, quiet) {
+  const prev = quiet || !listeners.length ? null : read(key, []);
+  write(key, v);
+  if (prev) { const d = diff(prev, v); if (d.upserts.length || d.removed.length) listeners.forEach((f) => f(kind, d)); }
+}
+
 export const store = {
+  onChange: (f) => listeners.push(f),
   players: () => read(KEYS.players, []),
-  setPlayers: (v) => write(KEYS.players, v),
+  setPlayers: (v, quiet = false) => setList(KEYS.players, 'players', v, quiet),
   history: () => read(KEYS.history, []),
-  setHistory: (v) => write(KEYS.history, v),
+  setHistory: (v, quiet = false) => setList(KEYS.history, 'history', v, quiet),
+  team: () => read('darts.team', null),
+  setTeam: (v) => write('darts.team', v),
+  teamQueue: () => read('darts.team.queue', {}),
+  setTeamQueue: (v) => write('darts.team.queue', v),
   current: () => read(KEYS.current, null),
   setCurrent: (v) => write(KEYS.current, v),
   settings: () => read(KEYS.settings, {}),

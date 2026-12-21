@@ -62,6 +62,15 @@ A bot magától dob, kb. 1 mp-enként egy nyilat. A Vissza gomb a bot dobásait 
 - **Kapcsolat:** ha megszakad, az app újrapróbálja, és a fejlécben „nincs kapcsolat” látszik. Újratöltés után a főmenüben a „Folytatás” visszacsatlakoztat.
 - **Technika:** Firebase Realtime Database (projekt: `darts-szamlalo`), névtelen belépéssel, külső könyvtár nélkül (REST + élő figyelés, `js/online.js`). Adat: `games/KÓD` = `{ host, guest, play: { gameId, config, throws, by }, left }`. Teszt ál-szerverrel: `node test/mock-firebase.cjs 8790`, majd `node test/ui-online.cjs` és `node test/ui-online-end.cjs`.
 
+## Közös statisztika (csapatkód)
+
+- **Beállítás:** Statisztika › Közös statisztika › „Új csapatkód” (egyszer, egy telefonon), majd a többiek ugyanitt beírják a kódot › Csatlakozás. A „Kód küldése” gombbal továbbküldhető.
+- **Mi kerül fel:** csatlakozáskor a telefonon lévő összes játékos és befejezett meccs. Ami másnál fent van, lejön. Ugyanaz a meccs (azonos azonosító, pl. online meccs két telefonról) csak egyszer szerepel.
+- **Utána automatikus:** új játékos, befejezett (vagy visszavont) meccs, átnevezés, kiejtés, törlés. Szinkron indításkor, a Statisztika megnyitásakor, visszatéréskor és a „Frissítés” gombbal. Net nélkül a változások sorba állnak, és később töltődnek fel.
+- **Összevonás:** a játékos kártyáján az összevonás ikon („Kivel ugyanaz az ember?”). A meccsei a kiválasztott játékoshoz kerülnek, ő pedig eltűnik – a csapatban mindenkinél.
+- **Törlés** a csapatban mindenkinél töröl. Kilépéskor a helyi adatok megmaradnak, csak nem frissülnek tovább.
+- **Technika:** `js/team.js`, Firebase `teams/KÓD` = `{ created, players: { id: { name, pron?, updated } | { deleted, mergedInto? } }, history: { meccsId: bejegyzés | { deleted } } }`. A helyi változásokat a `store.onChange` figyelő teszi feltöltési sorba (`darts.team.queue`). Firebase-szabály: a `teams/$team` ágon olvasás/írás bejelentkezve (névtelenül is). Teszt: `node test/ui-team.cjs` (ál-szerverrel).
+
 ## Bemondás
 
 - **501/301**: a kör összege és a következő játékos (pl. „140. Bence jön!”).

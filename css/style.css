@@ -501,3 +501,9 @@ button.cr-head.cur { background: #c4a0ff1f; }
 .online-wait .code { font-family: var(--mono); font-size: clamp(40px, 12vw, 64px); font-weight: 800; letter-spacing: .12em; color: var(--color-ink); background: var(--color-panel); border: 1px solid var(--glass-line); border-radius: var(--r-md); padding: 12px 8px; }
 .online-err { color: var(--color-danger); }
 #joinCode { text-transform: uppercase; letter-spacing: .12em; font-family: var(--mono); }
+
+/* Közös statisztika */
+.team-code { font-family: var(--mono); font-size: 22px; letter-spacing: .1em; }
+#teamCode { text-transform: uppercase; letter-spacing: .1em; font-family: var(--mono); }
+.merge-list { display: grid; gap: 8px; max-height: 50vh; overflow: auto; margin: 12px 0; }
+.merge-list .btn { justify-content: space-between; }
