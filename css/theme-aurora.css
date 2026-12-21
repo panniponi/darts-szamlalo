@@ -85,3 +85,7 @@
 :root[data-theme="aurora"][data-bg="image"] .key.undo { background: rgba(40, 10, 20, .6); }
 :root[data-theme="aurora"][data-bg="image"] .mkey { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 :root[data-theme="aurora"][data-bg="image"] .glass { background: rgba(6, 18, 30, .5); }
+
+/* Sarki fény: az X gomb fehér, hogy a sötét háttéren is jól látszódjon */
+:root[data-theme="aurora"] .key[data-action="rest"],
+:root[data-theme="aurora"][data-bg="image"] .key[data-action="rest"] { background: #fff; border-color: #fff; color: #050d18; box-shadow: 0 6px 22px rgba(255, 255, 255, .35); }

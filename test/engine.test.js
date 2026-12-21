@@ -268,3 +268,24 @@ test('Véletlen Cricket: a beállított számokkal megy', () => {
   assert.equal(r.match.leg.marks[0][14], 3);
   assert.equal(r.match.leg.marks[0][20], undefined);
 });
+
+test('Dupla / tripla körbe: csak a cél duplája lép, a végén Bull', () => {
+  const config = { mode: 'dtclock', dtMult: 2, clockBull: true, legsPerSet: 1, setsToWin: 1, players: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }] };
+  const miss = { seg: 0, mult: 0 };
+  // A dobásai: szimpla és tripla 1 nem jó, D1 jó; utána D2..D20, 25 (nem jó), Bull
+  const aDarts = [{ seg: 1, mult: 1 }, { seg: 1, mult: 3 }, { seg: 1, mult: 2 }];
+  for (let t = 2; t <= 20; t++) aDarts.push({ seg: t, mult: 2 });
+  aDarts.push({ seg: 25, mult: 1 });
+  const seq = [];
+  while (aDarts.length) { const turn = aDarts.splice(0, 3); seq.push(...turn); if (turn.length === 3) seq.push(miss, miss, miss); }
+  let { match } = replay(config, seq);
+  assert.equal(match.finished, false);
+  assert.equal(match.leg.pos[0], 20);
+  // a kör még nem telt le (23 nyíl A-tól: 7 teljes kör + 2), jöhet a Bull
+  seq.push({ seg: 25, mult: 2 });
+  ({ match } = replay(config, seq));
+  assert.equal(match.finished, true);
+  assert.equal(match.winner, 0);
+  const tri = replay({ ...config, dtMult: 3, clockBull: false }, [{ seg: 1, mult: 2 }, { seg: 1, mult: 3 }]).match;
+  assert.equal(tri.leg.pos[0], 1);
+});

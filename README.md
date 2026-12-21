@@ -12,6 +12,7 @@ Magyar nyelvű darts pontszámláló webapp hangos bemondással. Telefonon vagy 
 
 **Társasági játékok:**
 - **Killer:** sorsolt saját szám, 3 élet. A saját duplád eltalálásával leszel killer, utána a többiek duplája életet vesz el. Az utolsó játékban maradó nyer.
+- **Dupla / tripla körbe** (gyakorló): az elején választod, hogy duplák vagy triplák. 1-től 20-ig sorban kell eltalálni a soron következő szám dupláját (vagy triplájét), csak az számít, egy találat egy számot lép. Duplánál választható, hogy a végén az 50 (Bull) is kell. A billentyűzeten csak a célgomb (pl. D5) és az X van. A statisztikában (Többi fül) a nyert meccsek és a dupla/tripla találati arány látszik.
 - **Shanghai:** 7 kör, 1–7 a célszám, csak a célszám ér pontot. Szimpla + dupla + tripla egy körben azonnali győzelem.
 - **Felezős:** 40-ről indul. A célok: 15, 16, bármely dupla, 17, 18, bármely tripla, 19, 20, Bull. Ha egy körben nem találod a célt, a pontod feleződik.
 - **Pontgyűjtő:** 7 kör, minden pont számít.

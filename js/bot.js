@@ -138,6 +138,11 @@ export function chooseAim(match, levelKey, rng = Math.random) {
     return { seg: t, mult: 3 };
   }
 
+  // Dupla / tripla körbe
+  if (c.mode === 'dtclock') {
+    const t = clockTargets(c)[leg.pos[p]];
+    return t === 50 ? { seg: 25, mult: 2 } : { seg: t, mult: c.dtMult || 2 };
+  }
   // Körbe
   const target = clockTargets(c)[leg.pos[p]];
   if (target === 25 || target === 50) return { seg: 25, mult: 2 };

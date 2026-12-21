@@ -39,6 +39,15 @@ export const RULES = {
       'Aki először végigér, nyer.',
     ],
   },
+  dtclock: {
+    short: 'Duplák vagy triplák gyakorlása: 1-től 20-ig sorban kell eltalálni a dupláját (vagy a tripláját).',
+    lines: [
+      'Az elején kiválasztod: dupla vagy tripla.',
+      'Mindig a soron következő szám dupláját (triplájánál a tripláját) kell eltalálni, csak az számít; egy találat egy számot lép.',
+      'Duplánál választható, hogy a végén az 50 (Bull) is kell.',
+      'Aki először végigér, nyer.',
+    ],
+  },
   killer: {
     short: 'Mindenkinek saját száma van; légy killer, és dobd ki a többieket.',
     lines: [

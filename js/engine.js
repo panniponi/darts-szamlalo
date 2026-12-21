@@ -8,13 +8,19 @@ export const CLOCK_TARGETS_50 = [...CLOCK_TARGETS, 50];
 
 // Körbe: a "50" (Bull) a végén választható. Ha kell, a 25 kihagyható, az 50 nem.
 export function clockTargets(config) {
+  if (config.mode === 'dtclock') {
+    // Dupla / tripla körbe: 1–20 (duplánál választhatóan a végén 50, azaz Bull)
+    const t = Array.from({ length: 20 }, (_, i) => i + 1);
+    return config.dtMult === 2 && config.clockBull ? [...t, 50] : t;
+  }
   return config.clockBull ? CLOCK_TARGETS_50 : CLOCK_TARGETS;
 }
+export const isClockMode = (mode) => mode === 'clock' || mode === 'dtclock';
 
 export const MODE_LABELS = {
   501: '501', 301: '301', cricket: 'Cricket', clock: 'Körbe',
   killer: 'Killer', shanghai: 'Shanghai', halve: 'Felezős', highscore: 'Pontgyűjtő',
-  golf: 'Golf', bob27: "Bob's 27", co121: '121 kiszálló',
+  golf: 'Golf', bob27: "Bob's 27", co121: '121 kiszálló', dtclock: 'Dupla / tripla körbe',
 };
 
 // Körös játékok: hány körből állnak
@@ -384,6 +390,23 @@ function applyClock(m, d, events) {
   if (leg.turn.length >= 3) endTurn(m, events, {});
 }
 
+// Dupla / tripla körbe: 1-től 20-ig sorban, csak a cél duplája (vagy triplája) számít, egyet lép.
+function applyDtClock(m, d, events) {
+  const leg = m.leg;
+  const p = leg.current;
+  m.stats[p].darts++;
+  leg.turn.push(d);
+  const targets = clockTargets(m.config);
+  const target = targets[leg.pos[p]];
+  const hit = target === 50 ? d.seg === 25 && d.mult === 2 : d.seg === target && d.mult === (m.config.dtMult || 2);
+  if (hit) {
+    m.stats[p].marks = (m.stats[p].marks || 0) + 1;
+    leg.pos[p]++;
+    if (leg.pos[p] >= targets.length) { winLeg(m, events, p, {}); return; }
+  }
+  if (leg.turn.length >= 3) endTurn(m, events, {});
+}
+
 // Játékos kiszáll játék közben. Ha csak egy játékos marad, ő nyeri a meccset.
 export function removePlayer(m, i) {
   if (m.finished || m.out[i]) return [];
@@ -584,6 +607,7 @@ export function applyDart(m, d) {
   else if (mode === 'killer') applyKiller(m, d, events);
   else if (isRoundMode(mode)) applyRound(m, d, events);
   else if (mode === 'co121') applyCo121(m, d, events);
+  else if (mode === 'dtclock') applyDtClock(m, d, events);
   else applyClock(m, d, events);
   return events;
 }

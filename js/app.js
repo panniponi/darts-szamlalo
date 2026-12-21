@@ -1,6 +1,6 @@
 import {
   replay, dartLabel, suggestCheckout, clockTarget, isX01, statGroup,
-  cricketTargets, clockTargets, MODE_LABELS, ROUNDS, roundTarget, targetLabel, isRoundMode,
+  cricketTargets, clockTargets, isClockMode, MODE_LABELS, ROUNDS, roundTarget, targetLabel, isRoundMode,
   KILLER_LIVES, CO121_ATTEMPTS, CO121_DARTS,
 } from './engine.js';
 import { RULES } from './rules.js';
@@ -125,8 +125,8 @@ function renderSetup() {
   const selBots = sel.filter(isBot);
   settings.selected = sel;
   const modeBtn = (m) => `<button class="chip ${settings.mode === m ? 'on' : ''}" data-action="mode" data-v="${m}">${MODE_LABELS[m]}</button>`;
-  const MODE_GROUPS = [['Klasszikus', ['501', '301', 'cricket', 'clock']], ['Társasági', ['killer', 'shanghai', 'halve', 'highscore', 'golf']], ['Gyakorló', ['bob27', 'co121']]];
-  const targetModes = ['clock', 'shanghai', 'halve', 'golf', 'bob27'];
+  const MODE_GROUPS = [['Klasszikus', ['501', '301', 'cricket', 'clock']], ['Társasági', ['killer', 'shanghai', 'halve', 'highscore', 'golf']], ['Gyakorló', ['dtclock', 'bob27', 'co121']]];
+  const targetModes = ['clock', 'dtclock', 'shanghai', 'halve', 'golf', 'bob27'];
   const stepper = (key, label) => `
     <div class="stepper">
       <span>${label}</span>
@@ -206,6 +206,19 @@ function renderSetup() {
           <p class="hint">${settings.clockBull
             ? '1-től 20-ig, utána 25, a végén 50 (Bull). Dupla 1, tripla 2 számot ugrik. A 25 kihagyható (a Bull rögtön jó), az 50 nem.'
             : '1-től 20-ig, a végén 25 (a Bull is jó). Dupla 1, tripla 2 számot ugrik, de a 25-öt mindenképp el kell találni.'}</p>` : ''}
+        ${settings.mode === 'dtclock' ? `
+          <p class="label">Mit gyakorolsz?</p>
+          <div class="segs">
+            <button class="seg ${settings.dtMult !== 3 ? 'on' : ''}" data-action="dt-mult" data-v="2">Duplák</button>
+            <button class="seg ${settings.dtMult === 3 ? 'on' : ''}" data-action="dt-mult" data-v="3">Triplák</button>
+          </div>
+          ${settings.dtMult !== 3 ? `
+          <p class="label">Befejezés</p>
+          <div class="segs">
+            <button class="seg ${!settings.dtBull ? 'on' : ''}" data-action="dt-bull" data-v="0">D20-ig</button>
+            <button class="seg ${settings.dtBull ? 'on' : ''}" data-action="dt-bull" data-v="1">A végén 50 (Bull)</button>
+          </div>` : ''}
+          <p class="hint">${settings.dtMult === 3 ? 'T1-től T20-ig sorban, csak a soron következő tripla számít.' : `D1-től D20-ig sorban${settings.dtBull ? ', a végén Bull (50)' : ''}, csak a soron következő dupla számít.`}</p>` : ''}
         <p class="label">Bemondás</p>
         <button class="switch-row" data-action="toggle-scores" role="switch" aria-checked="${settings.sayScores}">
           <span>Pontok bemondása</span>
@@ -271,7 +284,7 @@ function prevTurn(match, i) {
   if (lt) {
     const md = match.config.mode;
     if (lt.bust) v = 'SOK';
-    else if (md === 'clock' || md === 'cricket' || md === 'killer') v = lt.darts.map(dartLabel).join(' ');
+    else if (isClockMode(md) || md === 'cricket' || md === 'killer') v = lt.darts.map(dartLabel).join(' ');
     else if (lt.halved) v = 'felezve';
     else if (md === 'golf') v = `${lt.score} ütés`;
     else v = lt.score ?? 0;
@@ -304,11 +317,11 @@ function renderBoard(match) {
   // 3+ játékosnál tömör kártyák (név, előző, átlag balra; pontszám jobbra), 5+ játékosnál 3 oszlopban
   const n = c.players.length;
   const compact = n >= 5 ? 'three' : '';
-  return `<div class="cards ${c.mode === 'clock' && n < 3 ? 'fill' : ''} ${compact}">${c.players.map((p, i) => {
+  return `<div class="cards ${isClockMode(c.mode) && n < 3 ? 'fill' : ''} ${compact}">${c.players.map((p, i) => {
     let big; let sub = liveStatLine(match, i);
-    if (c.mode === 'clock') {
+    if (isClockMode(c.mode)) {
       const t = clockTarget(match, i);
-      big = t === null ? '✓' : t;
+      big = t === null ? '✓' : c.mode === 'dtclock' ? dtLabel(c, t) : t;
       const total = clockTargets(c).length;
       const done = Math.min(leg.pos[i], total);
       sub = `<span class="bar"><span style="width:${(done / total) * 100}%"></span></span>`;
@@ -333,17 +346,22 @@ function renderBoard(match) {
     return `<div class="pcard ${i === leg.current ? 'cur' : ''} ${dead ? 'out' : ''}" data-action="kick" data-i="${i}" role="button" aria-label="${esc(p.name)} kiszállítása">
       <div class="row between"><span class="nm">${esc(p.name)}</span>${legsBadge(match, i)}</div>
       ${prevTurn(match, i)}
-      <div class="score">${c.mode === 'clock' ? '<small>cél</small> ' : ''}${big}</div>
+      <div class="score">${isClockMode(c.mode) ? '<small>cél</small> ' : ''}${big}</div>
       <div class="sub">${sub}</div>
     </div>`;
   }).join('')}</div>`;
 }
 
+// Dupla / tripla körbe: a cél felirata (D5, T5, Bull) és kimondva (dupla 5, tripla 5, Bull)
+const dtLabel = (c, t) => (t === 50 ? 'Bull' : `${c.dtMult === 3 ? 'T' : 'D'}${t}`);
+const dtSpoken = (c, t) => (t === 50 ? 'Bull' : `${c.dtMult === 3 ? 'tripla' : 'dupla'} ${t}`);
+
 // Célszámos játékok (Körbe, Shanghai, Golf, Bob's 27): a számok helyett csak a célszám gombjai
 // és az X (a kör maradéka mellé).
-function clockPad(target, g, onlyDouble = false) {
+function clockPad(target, g, onlyDouble = false, onlyTriple = false) {
   let keys;
   if (target === 50) keys = [['Bull', 25, 2]];
+  else if (onlyTriple) keys = [[`T${target}`, target, 3]];
   else if (target === 25) keys = [['25', 25, 1], ['Bull', 25, 2]];
   else if (onlyDouble) keys = [[`D${target}`, target, 2]];
   else keys = [[`${target}`, target, 1], [`D${target}`, target, 2], [`T${target}`, target, 3]];
@@ -408,6 +426,7 @@ function renderGame() {
   let sub = '';
   if (isX01(c.mode)) sub = c.doubleOut ? 'Dupla kiszálló' : 'Sima kiszálló';
   else if (c.mode === 'clock') sub = c.clockBull ? 'Vége: 25 és 50' : 'Vége: 25';
+  else if (c.mode === 'dtclock') sub = c.dtMult === 3 ? 'Triplák' : `Duplák${c.clockBull ? ' · végén Bull' : ''}`;
   else if (c.mode === 'cricket') sub = [c.cutthroat ? 'Cut-throat' : '', c.cricketNums ? 'Véletlen számok' : ''].filter(Boolean).join(' · ');
   else if (c.mode === 'killer') sub = `${c.killerLives || KILLER_LIVES} élet`;
   else if (isRoundMode(c.mode)) sub = `${ROUNDS[c.mode]} kör`;
@@ -445,7 +464,7 @@ function renderGame() {
   const rt = isRoundMode(c.mode) && c.mode !== 'highscore' && !match.finished ? roundTarget(match, cur) : null;
   const tcDarts = [0, 1, 2].map((k) => `<span class="tcd ${leg.turn[k] ? '' : 'empty'}">${leg.turn[k] ? dartLabel(leg.turn[k]) : ''}</span>`).join('');
   const isCr = c.mode === 'cricket';
-  const isClock = c.mode === 'clock';
+  const isClock = isClockMode(c.mode);
   // Online: a másik telefonon lévő játékos dobásánál a billentyűzet zárva
   const waitOnline = !!g.online && cur !== g.online.me;
   const od = state.online?.data;
@@ -473,12 +492,12 @@ function renderGame() {
           </div>
           <div class="term">
             ${turnSum !== null ? `<div class="t-row"><span class="dim">kör</span><span class="sum">${turnSum}</span></div>` : ''}
-            ${isClock && !match.finished ? `<div class="t-row"><span class="dim">cél</span><span class="sum">${clockTarget(match, cur)}</span></div>` : ''}
+            ${isClock && !match.finished ? `<div class="t-row"><span class="dim">cél</span><span class="sum">${c.mode === 'dtclock' ? dtLabel(c, clockTarget(match, cur)) : clockTarget(match, cur)}</span></div>` : ''}
             ${rt !== null ? `<div class="t-row"><span class="dim">cél</span><span class="sum ${typeof rt === 'string' ? 'word' : ''}">${c.mode === 'bob27' ? `D${rt}` : targetLabel(rt)}</span></div>` : ''}
             ${coMode ? `<div class="t-row co-row">${hint}</div>` : ''}
           </div>
         </section>
-        ${c.mode === 'killer' && !match.finished ? killerPad(match, g) : c.mode === 'halve' && rt !== null ? halvePad(rt, g) : tgtPad && padTarget !== null ? clockPad(padTarget, g, c.mode === 'bob27') : `
+        ${c.mode === 'killer' && !match.finished ? killerPad(match, g) : c.mode === 'halve' && rt !== null ? halvePad(rt, g) : tgtPad && padTarget !== null ? clockPad(padTarget, g, c.mode === 'bob27' || (c.mode === 'dtclock' && c.dtMult !== 3), c.mode === 'dtclock' && c.dtMult === 3) : `
         <div class="pad ${isCr ? 'six' : ''}">
           ${(isCr ? crNums : Array.from({ length: 20 }, (_, i) => i + 1)).map(numBtn).join('')}
         </div>
@@ -595,11 +614,17 @@ function renderStats() {
       ]);
     } else if (tab === 'other') {
       // Társasági és gyakorló játékok: játékonként nyert/lejátszott meccs
-      tiles = ['killer', 'shanghai', 'halve', 'highscore', 'golf', 'bob27', 'co121'].map((md) => {
+      tiles = ['killer', 'shanghai', 'halve', 'highscore', 'golf', 'bob27', 'co121', 'dtclock'].map((md) => {
         let w = 0; let n = 0;
         for (const h of store.history()) { if (h.mode !== md || !h.results?.[p.id]) continue; n++; if (h.results[p.id].won) w++; }
         return tile(MODE_LABELS[md], n ? `${w}/${n}` : '–');
       });
+      // Dupla / tripla körbe: találati arány (talált cél / nyíl)
+      for (const [mult, label] of [[2, 'Dupla találat'], [3, 'Tripla találat']]) {
+        let hits = 0; let darts = 0;
+        for (const h of store.history()) { if (h.mode !== 'dtclock' || (h.dtMult || 2) !== mult || !h.results?.[p.id]) continue; hits += h.results[p.id].marks || 0; darts += h.results[p.id].darts || 0; }
+        tiles.push(tile(label, darts ? `${Math.round(hits / darts * 100)}%` : '–'));
+      }
     } else if (tab === 'cricket') {
       tiles = tiles.concat([
         tile('MPR', a.darts ? (a.marks / a.darts * 3).toFixed(2) : '–'),
@@ -710,8 +735,9 @@ function announce(events, match) {
         if (say.length) parts.push(say.join(', '));
       } else if (c.mode === 'killer') {
         if (names) parts.push(`${name(ev.next)} jön!`);
-      } else if (c.mode === 'clock') {
-        const t = clockTarget(match, ev.next);
+      } else if (isClockMode(c.mode)) {
+        const t0 = clockTarget(match, ev.next);
+        const t = c.mode === 'dtclock' ? dtSpoken(c, t0) : t0;
         const tgt = settings.sayTarget ? `célszám: ${t}` : '';
         if (names) parts.push(tgt ? `${name(ev.next)} jön, ${tgt}` : `${name(ev.next)} jön!`);
         else if (tgt) parts.push(`Célszám: ${t}`);
@@ -753,7 +779,7 @@ function syncHistory(match) {
     const results = {};
     match.config.players.forEach((p, i) => { results[p.id] = match.stats[i]; });
     history.push({
-      id: g.id, date: new Date().toISOString(), mode: match.config.mode,
+      id: g.id, date: new Date().toISOString(), mode: match.config.mode, ...(match.config.dtMult ? { dtMult: match.config.dtMult } : {}),
       players: match.config.players.map((p) => p.id), winner: match.config.players[match.winner].id, results,
     });
   }
@@ -837,7 +863,8 @@ function buildConfig(ps) {
     doubleOut: isX01(settings.mode) ? !!settings.doubleOut : false,
     legsPerSet: settings.legsPerSet,
     setsToWin: settings.setsToWin,
-    clockBull: settings.mode === 'clock' ? !!settings.clockBull : false,
+    clockBull: settings.mode === 'clock' ? !!settings.clockBull : settings.mode === 'dtclock' ? settings.dtMult !== 3 && !!settings.dtBull : false,
+    ...(settings.mode === 'dtclock' ? { dtMult: settings.dtMult === 3 ? 3 : 2 } : {}),
     cutthroat: settings.mode === 'cricket' ? !!settings.cutthroat : false,
     players: ps,
   };
@@ -903,6 +930,8 @@ $app.addEventListener('click', (e) => {
     case 'voice': settings.voice = el.dataset.v; audio.setVoice(settings.voice); saveSettings(); render(); say('Panni killer lett!', 0, [{ name: 'Panni' }]); break;
     case 'voice-test': say('Panni killer lett!', 0, [{ name: 'Panni' }]); break;
     case 'theme': settings.theme = el.dataset.v; saveSettings(); applyTheme(); render(); break;
+    case 'dt-mult': settings.dtMult = Number(el.dataset.v); saveSettings(); render(); break;
+    case 'dt-bull': settings.dtBull = el.dataset.v === '1'; saveSettings(); render(); break;
     case 'clock-end': settings.clockBull = el.dataset.v === '1'; saveSettings(); render(); break;
     case 'undo': state.overlayClosed = false; undo(); break;
     case 'mult': state.mult = state.mult === Number(el.dataset.v) ? 1 : Number(el.dataset.v); render(); break;
@@ -985,7 +1014,7 @@ $app.addEventListener('click', (e) => {
       settings.doubleOut = g.config.doubleOut;
       settings.legsPerSet = g.config.legsPerSet;
       settings.setsToWin = g.config.setsToWin;
-      settings.clockBull = !!g.config.clockBull;
+      if (g.config.mode === 'dtclock') { settings.dtMult = g.config.dtMult; settings.dtBull = !!g.config.clockBull; } else settings.clockBull = !!g.config.clockBull;
       settings.selected = ids.slice();
       saveSettings();
       startGame(ids);
@@ -1312,7 +1341,7 @@ function onlineRematch() {
   ps.push(ps.shift()); // a kezdés egyet forog
   const config = buildConfig(ps);
   // A visszavágó ugyanazokkal a szabályokkal megy, mint az előző meccs
-  for (const k of ['mode', 'doubleOut', 'legsPerSet', 'setsToWin', 'clockBull', 'cutthroat']) config[k] = g.config[k];
+  for (const k of ['mode', 'doubleOut', 'legsPerSet', 'setsToWin', 'clockBull', 'cutthroat', 'dtMult']) if (g.config[k] !== undefined) config[k] = g.config[k]; else delete config[k];
   if (config.mode === 'cricket' && !g.config.cricketNums) delete config.cricketNums;
   if (config.mode === 'cricket' && g.config.cricketNums && !config.cricketNums) config.cricketNums = [...randomCricketNums((a) => a.slice().sort(() => Math.random() - 0.5)), 25];
   state.game = { id: uid(), config, throws: [], startedAt: new Date().toISOString(), online: { ...g.online, me: config.players.findIndex((p) => p.uid === g.online.uid) } };
