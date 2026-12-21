@@ -77,7 +77,7 @@ A bot magától dob, kb. 1 mp-enként egy nyilat. A Vissza gomb a bot dobásait 
 - **Cricket**: a kör pontja, ha nem 0, és a következő játékos. Ha egy számot mindenki lezárt, bemondja, hogy pl. „20 kiment!”.
 - **Kapcsolók:** a pontok és a nevek bemondása külön kikapcsolható, a főmenüben és a játék fejlécében is („123” és az emberke ikon). A „Sok!” és a győzelem bemondása (a győztes nevével) mindig szól.
 - **Nevetés:** túldobásnál, kiesésnél (Killer, Felezős, Bob's 27) és ha Cricketben egy szám kiment, előbb a bemondás szól („Sok!”, „Panni kiesett!”, „20 kiment!”), utána Panni felvétele (`sounds/nevetes.mp3`, felhangosítva, a hangüzenet eleji pittyenés nélkül), majd a többi (pl. „Bence jön!”). Győzelemkor helyette a fanfár szól. Ha a nevetés alatt újabb bemondás jön, nem szakítja félbe, hanem utána szól.
-- **Hang választása:** a főmenü „Hang” részében kiválasztható, melyik magyar hang szóljon (ha több van a telefonon), és a „Próba” gombbal meghallgatható. Ha van „továbbfejlesztett” hang, alapból azt használja. iPhone-on letölthető: Beállítások › Kisegítő lehetőségek › Felolvasott tartalom › Hangok › Magyar.
+- **Hang:** ha a telefonon van „továbbfejlesztett” magyar hang, az app azt használja. iPhone-on letölthető: Beállítások › Kisegítő lehetőségek › Felolvasott tartalom › Hangok › Magyar.
 - **Kiejtés:** ha a hang egy nevet rosszul mond, a Statisztika oldalon a játékos hangszóró gombjával megadható, hogyan mondja (pl. „Pan-ni”). A képernyőn a név nem változik, a gomb után rögtön bemondja mintának. A „Killer” szót a hang „kil-ler” alakban kapja.
 - **Körbe**: a következő játékos és a célszáma. A célszám bemondása kikapcsolható (főmenü, Körbe módnál; játék közben a céltábla ikon).
 
