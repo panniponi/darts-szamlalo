@@ -1,5 +1,5 @@
 import {
-  replay, dartLabel, suggestCheckout, clockTarget, isX01, statGroup,
+  replay, canContinue, dartLabel, suggestCheckout, clockTarget, isX01, statGroup,
   cricketTargets, clockTargets, isClockMode, MODE_LABELS, ROUNDS, roundTarget, targetLabel, isRoundMode,
   KILLER_LIVES, CO121_ATTEMPTS, CO121_DARTS,
 } from './engine.js';
@@ -337,7 +337,8 @@ function renderBoard(match) {
       sub = `cél ${leg.target[i]} · ${leg.attemptDarts[i]}/${CO121_DARTS} nyíl · siker ${leg.successes[i]} · ${Math.min(leg.attempts[i] + 1, CO121_ATTEMPTS)}/${CO121_ATTEMPTS}`;
     } else big = leg.remaining[i];
     if (match.out[i]) sub = 'kiszállt';
-    const dead = match.out[i] || (leg.elim && leg.elim[i]);
+    if (match.done[i]) sub = `<b class="place">${match.places.indexOf(i) + 1}. hely</b>`;
+    const dead = match.out[i] || match.done[i] || (leg.elim && leg.elim[i]);
     return `<div class="pcard ${i === leg.current ? 'cur' : ''} ${dead ? 'out' : ''}" data-action="kick" data-i="${i}" role="button" aria-label="${esc(p.name)} kiszállítása">
       <div class="row between"><span class="nm">${esc(p.name)}</span>${legsBadge(match, i)}</div>
       ${prevTurn(match, i)}
@@ -553,16 +554,22 @@ function renderWinOverlay(match) {
   else if (isRoundMode(c.mode)) heads = ['Pont'];
   else if (c.mode === 'killer') heads = ['Élet'];
   else if (c.mode === 'co121') heads = ['Kiszálló'];
+  const placed = match.places.length > 0;
   const title = match.tie
     ? `Döntetlen: <span>${match.tie.map((i) => esc(c.players[i].name)).join(', ')}</span>`
+    : placed ? 'Vége a <span>játéknak</span>'
     : `<span>${esc(c.players[match.winner].name)}</span> nyert!`;
+  const ranking = placed ? `<ol class="ranking">${match.places.map((i) => `<li><b>${esc(c.players[i].name)}</b></li>`).join('')}${c.players.map((p, i) => (match.out[i] && !match.places.includes(i) ? `<li class="muted">${esc(p.name)} (kiszállt)</li>` : '')).join('')}</ol>` : '';
+  const cont = canContinue(match);
   return `
     <div class="overlay">
       <div class="sheet glass">
         <div class="icon-frame">${icon('trophy')}</div>
         <h1>${title}</h1>
+        ${ranking}
         <table class="mini"><tr><th></th>${heads.map((h) => `<th>${h}</th>`).join('')}</tr>${matchSummaryRows(match)}</table>
-        <button class="btn grad big" data-action="rematch">Visszavágó</button>
+        ${cont ? '<button class="btn grad big" data-action="continue">Folytatás a 2. helyért</button>' : ''}
+        <button class="btn ${cont ? '' : 'grad big'}" data-action="rematch">Visszavágó</button>
         <div class="row">
           ${!state.game?.online || lastThrowOwner(state.game) === state.game.online.me ? `<button class="btn" data-action="undo">${icon('undo')}Utolsó dobás vissza</button>` : ''}
           <button class="btn" data-action="home">Főmenü</button>
@@ -738,6 +745,8 @@ function say(text, delay = 0, list) {
   audio.speakSeq(items, delay);
 }
 
+const ORD = ['', 'első', 'második', 'harmadik', 'negyedik', 'ötödik', 'hatodik', 'hetedik', 'nyolcadik', 'kilencedik', 'tizedik'];
+
 function announce(events, match) {
   const c = match.config;
   const names = settings.sayNames;
@@ -801,6 +810,21 @@ function announce(events, match) {
         // 501/301: a kör eredménye mindig, 0 is; Cricket: ha nem 0
         parts.push(names ? `${ev.score},${nextUp(ev.next)}` : `${ev.score}`);
       }
+    } else if (ev.type === 'continue') {
+      parts.push(`Folytatjuk a második helyért!${names ? ` ${name(ev.next)} jön.` : ''}`);
+    } else if (ev.type === 'placed') {
+      audio.fanfare();
+      delay = Math.max(delay, audio.FANFARE_MS);
+      parts.push(`${name(ev.player)} a ${ORD[ev.place] || `${ev.place}.`}!${names ? ` ${name(ev.next)} jön.` : ''}`);
+      toast(`${c.players[ev.player].name}: ${ev.place}. hely`, 'win');
+    } else if (ev.type === 'placesDone') {
+      audio.fanfare();
+      delay = Math.max(delay, audio.FANFARE_MS);
+      const k = ev.player === null ? -1 : match.places.indexOf(ev.player);
+      const txt = [];
+      if (k >= 0) txt.push(`${name(ev.player)} a ${ORD[k + 1] || `${k + 1}.`}`);
+      if (ev.last !== null && ev.last !== undefined) txt.push(`${name(ev.last)} a ${ORD[match.places.length] || `${match.places.length}.`}`);
+      parts.push(`${txt.join(', ')}${txt.length ? '. ' : ''}Vége a játéknak!`);
     } else if (ev.type === 'removed') {
       toast(`${name(ev.player)} kiszállt`);
       parts.push(`${name(ev.player)} kiszállt.${ev.next !== null ? nextUp(ev.next) : ''}`);
@@ -828,12 +852,14 @@ function persistGame() {
 function syncHistory(match) {
   const g = state.game;
   let history = store.history().filter((h) => h.id !== g.id);
-  if (match.finished) {
+  // A győztes a helyezésekért folytatott játék közben is megvan, ezért a meccs addig is mentve marad
+  if (match.finished || match.places.length) {
     const results = {};
     match.config.players.forEach((p, i) => { results[p.id] = match.stats[i]; });
     history.push({
       id: g.id, date: new Date().toISOString(), mode: match.config.mode, ...(match.config.dtMult ? { dtMult: match.config.dtMult } : {}),
       players: match.config.players.map((p) => p.id), winner: match.config.players[match.winner].id, results,
+      ...(match.places.length ? { places: match.places.map((i) => match.config.players[i].id) } : {}),
     });
   }
   store.setHistory(history);
@@ -850,6 +876,19 @@ function throwDart(d) {
   persistGame();
   if (match.finished) { state.overlayClosed = false; syncHistory(match); }
   if (!lastEvents.length) audio.click();
+  announce(lastEvents, match);
+  render();
+  pushPlay();
+}
+
+// Győzelem után: a többiek folytatják a 2., 3. … helyért (a dobáslistába kerül, így visszavonható)
+function continueGame() {
+  const g = state.game;
+  if (!canContinue(replay(g.config, g.throws).match)) return;
+  g.throws.push({ cont: true });
+  state.mult = 1;
+  const { match, lastEvents } = replay(g.config, g.throws);
+  persistGame();
   announce(lastEvents, match);
   render();
   pushPlay();
@@ -980,6 +1019,7 @@ $app.addEventListener('click', (e) => {
     case 'miss': throwDart({ seg: 0, mult: 0 }); break;
     case 'cdart': throwDart({ seg: Number(el.dataset.seg), mult: Number(el.dataset.mult) }); break;
     case 'rest': throwRest(); break;
+    case 'continue': continueGame(); break;
     case 'theme': settings.theme = el.dataset.v; saveSettings(); applyTheme(); render(); break;
     case 'dt-mult': settings.dtMult = Number(el.dataset.v); saveSettings(); render(); break;
     case 'dt-bull': settings.dtBull = el.dataset.v === '1'; saveSettings(); render(); break;

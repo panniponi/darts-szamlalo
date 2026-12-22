@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { replay, suggestCheckout, clockTarget, roundTarget } from '../js/engine.js';
+import { replay, canContinue, suggestCheckout, clockTarget, roundTarget } from '../js/engine.js';
 
 const P = [{ id: 'a', name: 'Panni' }, { id: 'b', name: 'Bence' }];
 const cfg = (mode, extra = {}) => ({ mode, doubleOut: true, legsPerSet: 1, setsToWin: 1, players: P, ...extra });
@@ -288,4 +288,37 @@ test('Dupla / tripla körbe: csak a cél duplája lép, a végén Bull', () => {
   assert.equal(match.winner, 0);
   const tri = replay({ ...config, dtMult: 3, clockBull: false }, [{ seg: 1, mult: 2 }, { seg: 1, mult: 3 }]).match;
   assert.equal(tri.leg.pos[0], 1);
+});
+
+test('Győzelem után folytatás a helyezésekért (301, 4 játékos)', () => {
+  const players = ['A', 'B', 'C', 'D'].map((x) => ({ id: x, name: x }));
+  const config = { mode: '301', doubleOut: false, legsPerSet: 1, setsToWin: 1, players };
+  const t20 = { seg: 20, mult: 3 }; const miss = { seg: 0, mult: 0 };
+  const turn = (a, b, c) => [a, b, c];
+  // A: 180, 121 (T20 T20 1) -> kiszáll a 2. körben; a többiek mellé
+  const seq = [...turn(t20, t20, t20), ...turn(miss, miss, miss), ...turn(miss, miss, miss), ...turn(miss, miss, miss),
+    t20, t20, { seg: 1, mult: 1 }];
+  let { match } = replay(config, seq);
+  assert.equal(match.finished, true);
+  assert.equal(match.winner, 0);
+  assert.equal(canContinue(match), true);
+  seq.push({ cont: true });
+  ({ match } = replay(config, seq));
+  assert.equal(match.finished, false);
+  assert.equal(match.leg.current, 1);
+  // B kiszáll 301-ből: 180, majd (C, D mellé) 121
+  seq.push(t20, t20, t20, miss, miss, miss, miss, miss, miss, t20, t20, { seg: 1, mult: 1 });
+  ({ match } = replay(config, seq));
+  assert.equal(match.finished, false);
+  assert.deepEqual(match.places, [0, 1]);
+  assert.equal(match.leg.current, 2);
+  // C kiszáll -> D az utolsó, vége
+  seq.push(t20, t20, t20, miss, miss, miss, t20, t20, { seg: 1, mult: 1 });
+  const r = replay(config, seq);
+  assert.equal(r.match.finished, true);
+  assert.deepEqual(r.match.places, [0, 1, 2, 3]);
+  assert.equal(r.lastEvents.at(-1).type, 'placesDone');
+  // két játékosnál nincs mit folytatni
+  const two = replay({ ...config, players: players.slice(0, 2) }, [t20, t20, t20, miss, miss, miss, t20, t20, { seg: 1, mult: 1 }]).match;
+  assert.equal(canContinue(two), false);
 });

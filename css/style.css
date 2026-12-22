@@ -511,3 +511,8 @@ button.cr-head.cur { background: #c4a0ff1f; }
 /* Cricket jelek: vastag, világos vonal (a 3. találat körrel, zölden) */
 .cr-m .mk { width: auto; height: 62%; max-height: 34px; min-height: 18px; aspect-ratio: 1; fill: none; stroke: var(--color-ink); stroke-width: 3; stroke-linecap: round; }
 .cr-m.closed .mk { stroke: var(--color-on-panel); filter: drop-shadow(0 0 6px #7dffc866); stroke-width: 2.6; }
+
+/* Helyezések (győzelem után folytatott játék) */
+.pcard .sub .place { color: var(--color-ink); font-weight: 800; }
+.ranking { margin: 0 0 14px; padding-left: 1.6em; text-align: left; font-size: 18px; line-height: 1.7; }
+.ranking li::marker { font-family: var(--mono); color: var(--color-ink-muted); }

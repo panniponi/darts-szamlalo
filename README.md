@@ -51,6 +51,12 @@ A bot egy valódi táblamodellre céloz, és szintenként eltérő szórással t
 
 A bot magától dob, kb. 1 mp-enként egy nyilat. A Vissza gomb a bot dobásait is visszaveszi, egészen az utolsó emberi nyílig. A botok nem kerülnek a mentett játékosok és a statisztika közé.
 
+## Folytatás a helyezésekért
+
+- 501/301, Körbe és Dupla / tripla körbe játékban, ha legalább 3 játékos van és egy leges a meccs, a győzelem után a győztes ablakban megjelenik a **„Folytatás a 2. helyért”** gomb. Ha nem nyomod meg, ugyanúgy vége a játéknak, mint eddig.
+- Folytatáskor a győztes kiáll („1. hely”), a többiek ott folytatják, ahol tartottak. Aki következőnek végez, az a 2. („Panni a második!”), és így tovább; amikor már csak egy játékos maradt, ő az utolsó, és vége („Jocóka a harmadik, Petxa a negyedik. Vége a játéknak!”). A végén a győztes ablak a teljes sorrendet mutatja.
+- A folytatás a dobáslistába kerül, így a „Vissza” azt is visszavonja; online meccsben is működik. A statisztikában a meccs győztese az első helyezett marad, a sorrend a meccs mentésében (`places`) is megvan.
+
 ## Online játék (két telefon, két helyszín)
 
 - **Indítás:** főmenü › Online › „Ki vagy te?” (a saját mentett játékosod) › Meccs indítása. A játékmódot a főmenüben kell beállítani előtte. Az app ad egy 5 betűs kódot és egy linket („Link küldése”).

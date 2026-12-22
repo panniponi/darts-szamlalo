@@ -213,6 +213,8 @@ export function createMatch(config) {
     stats: config.players.map(() => emptyStats()),
     lastTurn: null, // az előző kör: { player, darts, score?, bust?, won? }
     out: Array(n).fill(false), // játék közben kiszállt játékosok
+    done: Array(n).fill(false), // helyezésért folytatott játékban már végzett játékosok
+    places: [], // helyezések sorrendje (játékos indexek), ha a győzelem után folytatták
     lastTurns: Array(n).fill(null), // játékosonként az előző köre
   };
 }
@@ -222,9 +224,61 @@ function nextPlayer(m, from) {
   const n = m.config.players.length;
   for (let k = 1; k <= n; k++) {
     const i = (from + k) % n;
-    if (!m.out[i] && !(m.leg.elim && m.leg.elim[i])) return i;
+    if (!m.out[i] && !m.done[i] && !(m.leg.elim && m.leg.elim[i])) return i;
   }
   return from;
+}
+
+// Helyezésekért folytatható-e a meccs: versenyjátékok (501/301, Körbe, Dupla/tripla körbe), egy leg,
+// és a győztesen kívül legalább 2 játékos maradt.
+export function canContinue(m) {
+  const c = m.config;
+  if (!m.finished || m.tie || m.winner === null) return false;
+  if (!(isX01(c.mode) || c.mode === 'clock' || c.mode === 'dtclock')) return false;
+  if ((c.legsPerSet || 1) > 1 || (c.setsToWin || 1) > 1) return false;
+  const left = c.players.filter((_, i) => i !== m.winner && !m.out[i] && !m.done[i]).length;
+  return left >= 2;
+}
+
+const activeLeft = (m) => m.config.players.map((_, i) => i).filter((i) => !m.out[i] && !m.done[i]);
+
+function resetTurnTo(m, next) {
+  const leg = m.leg;
+  leg.current = next;
+  leg.turn = [];
+  leg.turnPoints = 0;
+  if (isX01(m.config.mode)) leg.turnStart = leg.remaining[next];
+}
+
+// A győzelem után: a többiek játszanak tovább a 2., 3. … helyért
+function continueForPlaces(m, events) {
+  if (!canContinue(m)) return;
+  const w = m.winner;
+  m.done[w] = true;
+  m.places = [w];
+  m.finished = false;
+  const next = nextPlayer(m, w);
+  resetTurnTo(m, next);
+  events.push({ type: 'continue', place: 2, next });
+}
+
+// Helyezésért játszott meccsben valaki végzett
+function placeFinish(m, events, p, extra) {
+  m.done[p] = true;
+  m.places.push(p);
+  const darts = m.leg.turn.slice();
+  m.lastTurn = { player: p, darts, won: true, ...extra };
+  m.lastTurns[p] = m.lastTurn;
+  const left = activeLeft(m);
+  if (left.length <= 1) {
+    if (left.length === 1) { m.done[left[0]] = true; m.places.push(left[0]); }
+    m.finished = true;
+    events.push({ type: 'placesDone', player: p, place: m.places.indexOf(p) + 1, last: left[0] ?? null, darts, ...extra });
+    return;
+  }
+  const next = nextPlayer(m, p);
+  resetTurnTo(m, next);
+  events.push({ type: 'placed', player: p, place: m.places.length, next, darts, ...extra });
 }
 
 function endTurn(m, events, extra) {
@@ -250,6 +304,7 @@ function recordX01Turn(st, score) {
 }
 
 function winLeg(m, events, p, extra) {
+  if (m.places.length) { placeFinish(m, events, p, extra); return; }
   const { config } = m;
   const n = config.players.length;
   const leg = m.leg;
@@ -409,10 +464,21 @@ function applyDtClock(m, d, events) {
 
 // Játékos kiszáll játék közben. Ha csak egy játékos marad, ő nyeri a meccset.
 export function removePlayer(m, i) {
-  if (m.finished || m.out[i]) return [];
+  if (m.finished || m.out[i] || m.done[i]) return [];
   const events = [];
   const n = m.config.players.length;
   m.out[i] = true;
+  if (m.places.length) {
+    // Helyezésért folyó játékban: ha egy maradt, ő a következő helyezett, és vége
+    const left = activeLeft(m);
+    if (left.length <= 1) {
+      if (left.length === 1) { m.done[left[0]] = true; m.places.push(left[0]); }
+      m.finished = true;
+      events.push({ type: 'removed', player: i, next: null });
+      events.push({ type: 'placesDone', player: left[0] ?? null, place: m.places.length, last: null, darts: [] });
+      return events;
+    }
+  }
   const active = m.out.map((o, k) => (o ? -1 : k)).filter((k) => k >= 0);
   if (active.length === 1) {
     const w = active[0];
@@ -597,7 +663,8 @@ function applyCo121(m, d, events) {
 }
 
 export function applyDart(m, d) {
-  if (m.finished) return [];
+  if (m.finished && !(d && d.cont)) return [];
+  if (d && d.cont) { const ev = []; continueForPlaces(m, ev); return ev; }
   if (d && d.out !== undefined) return removePlayer(m, d.out);
   if (!isValidDart(d)) throw new Error('Érvénytelen dobás: ' + JSON.stringify(d));
   const events = [];
