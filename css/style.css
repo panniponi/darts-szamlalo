@@ -507,3 +507,7 @@ button.cr-head.cur { background: #c4a0ff1f; }
 #teamCode { text-transform: uppercase; letter-spacing: .1em; font-family: var(--mono); }
 .merge-list { display: grid; gap: 8px; max-height: 50vh; overflow: auto; margin: 12px 0; }
 .merge-list .btn { justify-content: space-between; }
+
+/* Cricket jelek: vastag, világos vonal (a 3. találat körrel, zölden) */
+.cr-m .mk { width: auto; height: 62%; max-height: 34px; min-height: 18px; aspect-ratio: 1; fill: none; stroke: var(--color-ink); stroke-width: 3; stroke-linecap: round; }
+.cr-m.closed .mk { stroke: var(--color-on-panel); filter: drop-shadow(0 0 6px #7dffc866); stroke-width: 2.6; }

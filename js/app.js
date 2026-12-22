@@ -284,7 +284,12 @@ function prevTurn(match, i) {
   return `<span class="prev">előző: <b>${v}</b></span>`;
 }
 
-const MARK = ['', '╱', '✕', 'Ⓧ'];
+// Cricket jelek: vastag vonallal rajzolva, hogy messziről is látsszanak (/, X, bekarikázott X)
+const mk = (inner) => `<svg class="mk" viewBox="0 0 24 24" aria-hidden="true">${inner}</svg>`;
+const MARK = ['',
+  mk('<path d="M6 19 18 5"/>'),
+  mk('<path d="M6 6 18 18M18 6 6 18"/>'),
+  mk('<circle cx="12" cy="12" r="10"/><path d="M8 8l8 8M16 8l-8 8"/>')];
 
 function renderBoard(match) {
   const c = match.config;
