@@ -300,7 +300,7 @@ function renderBoard(match) {
     return `
       <div class="cricket" style="--cols:${n}">
         <div class="cr-head"></div>
-        ${c.players.map((p, i) => `<button class="cr-head ${i === leg.current ? 'cur' : ''} ${match.out[i] ? 'out' : ''}" data-action="kick" data-i="${i}" aria-label="${esc(p.name)} kiszállítása"><span class="nm">${esc(p.name)}</span>${prevTurn(match, i)}<b>${match.out[i] ? 'ki' : leg.points[i]}</b>${legsBadge(match, i)}</button>`).join('')}
+        ${c.players.map((p, i) => `<button class="cr-head ${i === leg.current ? 'cur' : ''} ${match.out[i] || match.done[i] ? 'out' : ''}" data-action="kick" data-i="${i}" aria-label="${esc(p.name)} kiszállítása"><span class="nm">${esc(p.name)}</span>${match.done[i] ? `<span class="place">${match.places.indexOf(i) + 1}. hely</span>` : prevTurn(match, i)}<b>${match.out[i] ? 'ki' : leg.points[i]}</b>${legsBadge(match, i)}</button>`).join('')}
         ${cricketTargets(c).map((t) => `
           <div class="cr-t ${closedAll(t) ? 'dead' : ''}">${t === 25 ? 'Bull' : t}</div>
           ${c.players.map((_, i) => `<div class="cr-m ${leg.marks[i][t] >= 3 ? 'closed' : ''} ${i === leg.current ? 'cur' : ''} ${closedAll(t) || match.out[i] ? 'dead' : ''}">${MARK[leg.marks[i][t]]}</div>`).join('')}

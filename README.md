@@ -53,8 +53,9 @@ A bot magától dob, kb. 1 mp-enként egy nyilat. A Vissza gomb a bot dobásait 
 
 ## Folytatás a helyezésekért
 
-- 501/301, Körbe és Dupla / tripla körbe játékban, ha legalább 3 játékos van és egy leges a meccs, a győzelem után a győztes ablakban megjelenik a **„Folytatás a 2. helyért”** gomb. Ha nem nyomod meg, ugyanúgy vége a játéknak, mint eddig.
+- 501/301, Cricket, Körbe és Dupla / tripla körbe játékban, ha legalább 3 játékos van és egy leges a meccs, a győzelem után a győztes ablakban megjelenik a **„Folytatás a 2. helyért”** gomb. Ha nem nyomod meg, ugyanúgy vége a játéknak, mint eddig.
 - Folytatáskor a győztes kiáll („1. hely”), a többiek ott folytatják, ahol tartottak. Aki következőnek végez, az a 2. („Panni a második!”), és így tovább; amikor már csak egy játékos maradt, ő az utolsó, és vége („Jocóka a harmadik, Petxa a negyedik. Vége a játéknak!”). A végén a győztes ablak a teljes sorrendet mutatja.
+- Cricketben a következő helyezett az, aki mindent lezárt, és a még játszók közül neki van a legtöbb pontja (cut-throatban a legkevesebb); a már helyezettek pontja ekkor nem számít.
 - A folytatás a dobáslistába kerül, így a „Vissza” azt is visszavonja; online meccsben is működik. A statisztikában a meccs győztese az első helyezett marad, a sorrend a meccs mentésében (`places`) is megvan.
 
 ## Online játék (két telefon, két helyszín)

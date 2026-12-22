@@ -516,3 +516,4 @@ button.cr-head.cur { background: #c4a0ff1f; }
 .pcard .sub .place { color: var(--color-ink); font-weight: 800; }
 .ranking { margin: 0 0 14px; padding-left: 1.6em; text-align: left; font-size: 18px; line-height: 1.7; }
 .ranking li::marker { font-family: var(--mono); color: var(--color-ink-muted); }
+.cr-head .place { font: 800 12px/1.4 var(--mono); letter-spacing: .08em; color: var(--color-ink); }

@@ -229,12 +229,12 @@ function nextPlayer(m, from) {
   return from;
 }
 
-// Helyezésekért folytatható-e a meccs: versenyjátékok (501/301, Körbe, Dupla/tripla körbe), egy leg,
+// Helyezésekért folytatható-e a meccs: versenyjátékok (501/301, Cricket, Körbe, Dupla/tripla körbe), egy leg,
 // és a győztesen kívül legalább 2 játékos maradt.
 export function canContinue(m) {
   const c = m.config;
   if (!m.finished || m.tie || m.winner === null) return false;
-  if (!(isX01(c.mode) || c.mode === 'clock' || c.mode === 'dtclock')) return false;
+  if (!(isX01(c.mode) || c.mode === 'cricket' || c.mode === 'clock' || c.mode === 'dtclock')) return false;
   if ((c.legsPerSet || 1) > 1 || (c.setsToWin || 1) > 1) return false;
   const left = c.players.filter((_, i) => i !== m.winner && !m.out[i] && !m.done[i]).length;
   return left >= 2;
@@ -407,7 +407,8 @@ function applyCricket(m, d, events) {
   // Egy szám "kimegy", ha ezzel a dobással mindenki lezárta
   if (targets.includes(d.seg) && !wasDead && allClosed(d.seg)) events.push({ type: 'closed', target: d.seg });
   const doneAll = targets.every((t) => leg.marks[p][t] >= 3);
-  const others = leg.points.filter((_, i) => i !== p && !m.out[i]);
+  // A már helyezett (végzett) játékosok pontja nem számít a további helyekért
+  const others = leg.points.filter((_, i) => i !== p && !m.out[i] && !m.done[i]);
   const ok = cut ? leg.points[p] <= Math.min(...others, Infinity) : leg.points[p] >= Math.max(...others, 0);
   if (doneAll && ok) {
     winLeg(m, events, p, { score: leg.turnPoints });

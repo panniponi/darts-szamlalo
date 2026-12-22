@@ -322,3 +322,23 @@ test('Győzelem után folytatás a helyezésekért (301, 4 játékos)', () => {
   const two = replay({ ...config, players: players.slice(0, 2) }, [t20, t20, t20, miss, miss, miss, t20, t20, { seg: 1, mult: 1 }]).match;
   assert.equal(canContinue(two), false);
 });
+
+test('Cricket: győzelem után folytatás a helyezésekért', () => {
+  const players = ['A', 'B', 'C'].map((x) => ({ id: x, name: x }));
+  const config = { mode: 'cricket', legsPerSet: 1, setsToWin: 1, players };
+  const T = (s) => ({ seg: s, mult: 3 }); const bull = { seg: 25, mult: 2 }; const miss = { seg: 0, mult: 0 };
+  // A mindent lezár 3 kör alatt (T20 T19 T18 | T17 T16 T15 | Bull Bull ...), B és C semmit
+  const seq = [T(20), T(19), T(18), miss, miss, miss, miss, miss, miss, T(17), T(16), T(15), miss, miss, miss, miss, miss, miss, bull, { seg: 25, mult: 1 }];
+  let { match } = replay(config, seq);
+  assert.equal(match.finished, true);
+  assert.equal(match.winner, 0);
+  assert.equal(canContinue(match), true);
+  seq.push({ cont: true });
+  ({ match } = replay(config, seq));
+  assert.equal(match.finished, false);
+  // B mindent lezár, C semmit: B a 2., C a 3.
+  seq.push(T(20), T(19), T(18), miss, miss, miss, T(17), T(16), T(15), miss, miss, miss, bull, { seg: 25, mult: 1 });
+  ({ match } = replay(config, seq));
+  assert.equal(match.finished, true);
+  assert.deepEqual(match.places, [0, 1, 2]);
+});
