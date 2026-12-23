@@ -527,3 +527,7 @@ button.cr-head.cur { background: #c4a0ff1f; }
 .fb-cell i.on { color: #0b0716; background: var(--color-on-panel); }
 .fb-cell.full { opacity: .45; }
 .fb-grid:has(.fb-cell:nth-child(21)) { grid-template-columns: repeat(11, 1fr); }
+
+/* A kártyán a cél mindig egy sorban marad a "cél" felirattal */
+.pcard .score { white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.pcard .score .long { font-size: .78em; letter-spacing: -.04em; }

@@ -9,9 +9,9 @@ export const CLOCK_TARGETS_50 = [...CLOCK_TARGETS, 50];
 // Körbe: a "50" (Bull) a végén választható. Ha kell, a 25 kihagyható, az 50 nem.
 export function clockTargets(config) {
   if (config.mode === 'dtclock') {
-    // Dupla / tripla körbe: 1–20 (duplánál választhatóan a végén 50, azaz Bull)
+    // Dupla / tripla körbe: 1–20, a végén Bull (50)
     const t = Array.from({ length: 20 }, (_, i) => i + 1);
-    return config.dtMult === 2 && config.clockBull ? [...t, 50] : t;
+    return config.clockBull ? [...t, 50] : t; // a végén Bull (régi, Bull nélküli mentett meccseknél nincs)
   }
   return config.clockBull ? CLOCK_TARGETS_50 : CLOCK_TARGETS;
 }

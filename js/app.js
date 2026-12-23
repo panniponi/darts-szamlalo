@@ -210,25 +210,14 @@ function renderSetup() {
             ? '1-től 20-ig, utána 25, a végén 50 (Bull). Dupla 1, tripla 2 számot ugrik. A 25 kihagyható (a Bull rögtön jó), az 50 nem.'
             : '1-től 20-ig, a végén 25 (a Bull is jó). Dupla 1, tripla 2 számot ugrik, de a 25-öt mindenképp el kell találni.'}</p>` : ''}
         ${settings.mode === 'fullboard' ? `
-          <p class="label">Mi kell?</p>
-          <div class="segs">
-            <button class="seg ${!settings.fbBull ? 'on' : ''}" data-action="fb-bull" data-v="0">1–20</button>
-            <button class="seg ${settings.fbBull ? 'on' : ''}" data-action="fb-bull" data-v="1">1–20, 25 és Bull</button>
-          </div>
-          <p class="hint">Minden szám szimplája, duplája és triplája (${settings.fbBull ? '60 + 25 és Bull = 62' : '60'} cél), tetszőleges sorrendben.</p>` : ''}
+          <p class="hint">Minden szám (1–20) szimplája, duplája és triplája, plusz a 25 és a Bull: 62 cél, tetszőleges sorrendben.</p>` : ''}
         ${settings.mode === 'dtclock' ? `
           <p class="label">Mit gyakorolsz?</p>
           <div class="segs">
             <button class="seg ${settings.dtMult !== 3 ? 'on' : ''}" data-action="dt-mult" data-v="2">Duplák</button>
             <button class="seg ${settings.dtMult === 3 ? 'on' : ''}" data-action="dt-mult" data-v="3">Triplák</button>
           </div>
-          ${settings.dtMult !== 3 ? `
-          <p class="label">Befejezés</p>
-          <div class="segs">
-            <button class="seg ${!settings.dtBull ? 'on' : ''}" data-action="dt-bull" data-v="0">D20-ig</button>
-            <button class="seg ${settings.dtBull ? 'on' : ''}" data-action="dt-bull" data-v="1">A végén 50 (Bull)</button>
-          </div>` : ''}
-          <p class="hint">${settings.dtMult === 3 ? 'T1-től T20-ig sorban, csak a soron következő tripla számít.' : `D1-től D20-ig sorban${settings.dtBull ? ', a végén Bull (50)' : ''}, csak a soron következő dupla számít.`}</p>` : ''}
+          <p class="hint">${settings.dtMult === 3 ? 'T1-től T20-ig' : 'D1-től D20-ig'} sorban, a végén Bull (50). Csak a soron következő ${settings.dtMult === 3 ? 'tripla' : 'dupla'} számít.</p>` : ''}
         <p class="label">Bemondás</p>
         <button class="switch-row" data-action="toggle-scores" role="switch" aria-checked="${settings.sayScores}">
           <span>Pontok bemondása</span>
@@ -324,6 +313,8 @@ function renderBoard(match) {
     if (isClockMode(c.mode)) {
       const t = clockTarget(match, i);
       big = t === null ? '✓' : c.mode === 'dtclock' ? dtLabel(c, t) : t;
+      // Hosszú cél (pl. T11, Bull) kisebb betűvel, hogy a "cél" mellett egy sorban maradjon
+      if (String(big).length >= 3) big = `<span class="long">${big}</span>`;
       const total = clockTargets(c).length;
       const done = Math.min(leg.pos[i], total);
       sub = `<span class="bar"><span style="width:${(done / total) * 100}%"></span></span>`;
@@ -444,8 +435,8 @@ function renderGame() {
   let sub = '';
   if (isX01(c.mode)) sub = c.doubleOut ? 'Dupla kiszálló' : 'Sima kiszálló';
   else if (c.mode === 'clock') sub = c.clockBull ? 'Vége: 25 és 50' : 'Vége: 25';
-  else if (c.mode === 'fullboard') sub = c.fbBull ? '1–20, 25 és Bull' : '1–20 · S / D / T';
-  else if (c.mode === 'dtclock') sub = c.dtMult === 3 ? 'Triplák' : `Duplák${c.clockBull ? ' · végén Bull' : ''}`;
+  else if (c.mode === 'fullboard') sub = c.fbBull ? '1–20 · S / D / T · 25 · Bull' : '1–20 · S / D / T';
+  else if (c.mode === 'dtclock') sub = `${c.dtMult === 3 ? 'Triplák' : 'Duplák'}${c.clockBull ? ' · végén Bull' : ''}`;
   else if (c.mode === 'cricket') sub = [c.cutthroat ? 'Cut-throat' : '', c.cricketNums ? 'Véletlen számok' : ''].filter(Boolean).join(' · ');
   else if (c.mode === 'killer') sub = `${c.killerLives || KILLER_LIVES} élet`;
   else if (isRoundMode(c.mode)) sub = `${ROUNDS[c.mode]} kör`;
@@ -990,9 +981,9 @@ function buildConfig(ps) {
     doubleOut: isX01(settings.mode) ? !!settings.doubleOut : false,
     legsPerSet: settings.legsPerSet,
     setsToWin: settings.setsToWin,
-    clockBull: settings.mode === 'clock' ? !!settings.clockBull : settings.mode === 'dtclock' ? settings.dtMult !== 3 && !!settings.dtBull : false,
+    clockBull: settings.mode === 'clock' ? !!settings.clockBull : settings.mode === 'dtclock' ? true : false,
     ...(settings.mode === 'dtclock' ? { dtMult: settings.dtMult === 3 ? 3 : 2 } : {}),
-    ...(settings.mode === 'fullboard' ? { fbBull: !!settings.fbBull } : {}),
+    ...(settings.mode === 'fullboard' ? { fbBull: true } : {}),
     cutthroat: settings.mode === 'cricket' ? !!settings.cutthroat : false,
     players: ps,
   };
@@ -1057,9 +1048,7 @@ $app.addEventListener('click', (e) => {
     case 'rest': throwRest(); break;
     case 'continue': continueGame(); break;
     case 'theme': settings.theme = el.dataset.v; saveSettings(); applyTheme(); render(); break;
-    case 'fb-bull': settings.fbBull = el.dataset.v === '1'; saveSettings(); render(); break;
     case 'dt-mult': settings.dtMult = Number(el.dataset.v); saveSettings(); render(); break;
-    case 'dt-bull': settings.dtBull = el.dataset.v === '1'; saveSettings(); render(); break;
     case 'clock-end': settings.clockBull = el.dataset.v === '1'; saveSettings(); render(); break;
     case 'undo': state.overlayClosed = false; undo(); break;
     case 'mult': state.mult = state.mult === Number(el.dataset.v) ? 1 : Number(el.dataset.v); render(); break;
@@ -1142,8 +1131,7 @@ $app.addEventListener('click', (e) => {
       settings.doubleOut = g.config.doubleOut;
       settings.legsPerSet = g.config.legsPerSet;
       settings.setsToWin = g.config.setsToWin;
-      if (g.config.mode === 'fullboard') settings.fbBull = !!g.config.fbBull;
-      if (g.config.mode === 'dtclock') { settings.dtMult = g.config.dtMult; settings.dtBull = !!g.config.clockBull; } else settings.clockBull = !!g.config.clockBull;
+      if (g.config.mode === 'dtclock') settings.dtMult = g.config.dtMult; else if (g.config.mode === 'clock') settings.clockBull = !!g.config.clockBull;
       settings.selected = ids.slice();
       saveSettings();
       startGame(ids);

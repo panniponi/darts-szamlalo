@@ -42,9 +42,8 @@ export const RULES = {
   fullboard: {
     short: 'Minden számból meg kell dobni a szimplát, a duplát és a triplát, tetszőleges sorrendben.',
     lines: [
-      '1-től 20-ig minden szám mindhárom mezője kell: szimpla, dupla, tripla (60 cél).',
+      '1-től 20-ig minden szám mindhárom mezője kell: szimpla, dupla, tripla, plusz a 25 és a Bull (62 cél).',
       'A sorrend mindegy, minden új mező számít; amit már eltaláltál, az nem számít újra.',
-      'Választható, hogy a 25 és a Bull is kell.',
       'Aki először mindent összegyűjt, nyer.',
     ],
   },
@@ -53,7 +52,7 @@ export const RULES = {
     lines: [
       'Az elején kiválasztod: dupla vagy tripla.',
       'Mindig a soron következő szám dupláját (triplájánál a tripláját) kell eltalálni, csak az számít; egy találat egy számot lép.',
-      'Duplánál választható, hogy a végén az 50 (Bull) is kell.',
+      'A 20 után a végén a Bull (50) jön, azt is el kell találni.',
       'Aki először végigér, nyer.',
     ],
   },
