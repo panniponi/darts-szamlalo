@@ -39,6 +39,15 @@ export const RULES = {
       'Aki először végigér, nyer.',
     ],
   },
+  fullboard: {
+    short: 'Minden számból meg kell dobni a szimplát, a duplát és a triplát, tetszőleges sorrendben.',
+    lines: [
+      '1-től 20-ig minden szám mindhárom mezője kell: szimpla, dupla, tripla (60 cél).',
+      'A sorrend mindegy, minden új mező számít; amit már eltaláltál, az nem számít újra.',
+      'Választható, hogy a 25 és a Bull is kell.',
+      'Aki először mindent összegyűjt, nyer.',
+    ],
+  },
   dtclock: {
     short: 'Duplák vagy triplák gyakorlása: 1-től 20-ig sorban kell eltalálni a dupláját (vagy a tripláját).',
     lines: [

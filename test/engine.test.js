@@ -342,3 +342,25 @@ test('Cricket: győzelem után folytatás a helyezésekért', () => {
   assert.equal(match.finished, true);
   assert.deepEqual(match.places, [0, 1, 2]);
 });
+
+test('Teljes tábla: minden mező egyszer számít, mindegy a sorrend', () => {
+  const config = { mode: 'fullboard', legsPerSet: 1, setsToWin: 1, players: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }] };
+  const all = [];
+  for (let s = 20; s >= 1; s--) for (const m of [3, 1, 2]) all.push({ seg: s, mult: m }); // fordított, kevert sorrend
+  const miss = { seg: 0, mult: 0 };
+  const seq = [{ seg: 20, mult: 3 }, { seg: 20, mult: 3 }]; // ismétlés nem számít
+  seq.push(miss, miss, miss, miss);
+  let k = 0; let inTurn = 0;
+  seq.length = 0;
+  const aTurns = [];
+  for (let i = 0; i < all.length; i += 3) aTurns.push(all.slice(i, i + 3));
+  for (const t of aTurns) { seq.push(...t); k += t.length; if (k < all.length) seq.push(miss, miss, miss); }
+  const { match } = replay(config, seq);
+  assert.equal(match.finished, true);
+  assert.equal(match.winner, 0);
+  assert.equal(match.stats[0].darts, 60);
+  const part = replay(config, [{ seg: 5, mult: 2 }, { seg: 5, mult: 2 }, { seg: 25, mult: 2 }]).match;
+  assert.equal(part.leg.hits[0].filter(Boolean).length, 1); // dupla 5 egyszer; Bull nélküli módban a Bull nem számít
+  const withBull = replay({ ...config, fbBull: true }, [{ seg: 25, mult: 1 }, { seg: 25, mult: 2 }]).match;
+  assert.equal(withBull.leg.hits[0].filter(Boolean).length, 2);
+});

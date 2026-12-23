@@ -1,6 +1,6 @@
 import {
   replay, canContinue, dartLabel, suggestCheckout, clockTarget, isX01, statGroup,
-  cricketTargets, clockTargets, isClockMode, MODE_LABELS, ROUNDS, roundTarget, targetLabel, isRoundMode,
+  cricketTargets, clockTargets, isClockMode, fullboardIndex, fullboardCount, MODE_LABELS, ROUNDS, roundTarget, targetLabel, isRoundMode,
   KILLER_LIVES, CO121_ATTEMPTS, CO121_DARTS,
 } from './engine.js';
 import { RULES } from './rules.js';
@@ -128,7 +128,7 @@ function renderSetup() {
   const selBots = sel.filter(isBot);
   settings.selected = sel;
   const modeBtn = (m) => `<button class="chip ${settings.mode === m ? 'on' : ''}" data-action="mode" data-v="${m}">${MODE_LABELS[m]}</button>`;
-  const MODE_GROUPS = [['Klasszikus', ['501', '301', 'cricket', 'clock']], ['Társasági', ['killer', 'shanghai', 'halve', 'highscore', 'golf']], ['Gyakorló', ['dtclock', 'bob27', 'co121']]];
+  const MODE_GROUPS = [['Klasszikus', ['501', '301', 'cricket', 'clock']], ['Társasági', ['killer', 'shanghai', 'halve', 'highscore', 'golf']], ['Gyakorló', ['fullboard', 'dtclock', 'bob27', 'co121']]];
   const targetModes = ['clock', 'dtclock', 'shanghai', 'halve', 'golf', 'bob27'];
   const stepper = (key, label) => `
     <div class="stepper">
@@ -209,6 +209,13 @@ function renderSetup() {
           <p class="hint">${settings.clockBull
             ? '1-től 20-ig, utána 25, a végén 50 (Bull). Dupla 1, tripla 2 számot ugrik. A 25 kihagyható (a Bull rögtön jó), az 50 nem.'
             : '1-től 20-ig, a végén 25 (a Bull is jó). Dupla 1, tripla 2 számot ugrik, de a 25-öt mindenképp el kell találni.'}</p>` : ''}
+        ${settings.mode === 'fullboard' ? `
+          <p class="label">Mi kell?</p>
+          <div class="segs">
+            <button class="seg ${!settings.fbBull ? 'on' : ''}" data-action="fb-bull" data-v="0">1–20</button>
+            <button class="seg ${settings.fbBull ? 'on' : ''}" data-action="fb-bull" data-v="1">1–20, 25 és Bull</button>
+          </div>
+          <p class="hint">Minden szám szimplája, duplája és triplája (${settings.fbBull ? '60 + 25 és Bull = 62' : '60'} cél), tetszőleges sorrendben.</p>` : ''}
         ${settings.mode === 'dtclock' ? `
           <p class="label">Mit gyakorolsz?</p>
           <div class="segs">
@@ -274,7 +281,7 @@ function prevTurn(match, i) {
   if (lt) {
     const md = match.config.mode;
     if (lt.bust) v = 'SOK';
-    else if (isClockMode(md) || md === 'cricket' || md === 'killer') v = lt.darts.map(dartLabel).join(' ');
+    else if (isClockMode(md) || md === 'cricket' || md === 'killer' || md === 'fullboard') v = lt.darts.map(dartLabel).join(' ');
     else if (lt.halved) v = 'felezve';
     else if (md === 'golf') v = `${lt.score} ütés`;
     else v = lt.score ?? 0;
@@ -320,6 +327,11 @@ function renderBoard(match) {
       const total = clockTargets(c).length;
       const done = Math.min(leg.pos[i], total);
       sub = `<span class="bar"><span style="width:${(done / total) * 100}%"></span></span>`;
+    } else if (c.mode === 'fullboard') {
+      const total = fullboardCount(c);
+      const got = leg.hits[i].filter(Boolean).length;
+      big = total - got === 0 ? '✓' : `${total - got}<small> hátra</small>`;
+      sub = `<span class="bar"><span style="width:${(got / total) * 100}%"></span></span>`;
     } else if (c.mode === 'killer') {
       const num = (c.killerNums || [])[i] ?? i + 1;
       big = `${leg.lives[i]}<small> élet</small>`;
@@ -345,7 +357,17 @@ function renderBoard(match) {
       <div class="score">${isClockMode(c.mode) ? '<small>cél</small> ' : ''}${big}</div>
       <div class="sub">${sub}</div>
     </div>`;
-  }).join('')}</div>`;
+  }).join('')}</div>${c.mode === 'fullboard' && !match.finished ? fullboardGrid(match) : ''}`;
+}
+
+// Teljes tábla: a soron lévő játékos rácsa – számonként S / D / T, a meglévők kitöltve
+function fullboardGrid(match) {
+  const c = match.config;
+  const leg = match.leg;
+  const h = leg.hits[leg.current];
+  const cell = (seg) => `<div class="fb-cell ${[1, 2, 3].every((m) => h[fullboardIndex(c, { seg, mult: m })]) ? 'full' : ''}"><b>${seg}</b><span>${['S', 'D', 'T'].map((l, k) => `<i class="${h[fullboardIndex(c, { seg, mult: k + 1 })] ? 'on' : ''}">${l}</i>`).join('')}</span></div>`;
+  const bull = c.fbBull ? `<div class="fb-cell ${h[60] && h[61] ? 'full' : ''}"><b>25</b><span><i class="${h[60] ? 'on' : ''}">25</i><i class="${h[61] ? 'on' : ''}">B</i></span></div>` : '';
+  return `<div class="fb-grid" aria-label="${esc(c.players[leg.current].name)} meglévő mezői">${Array.from({ length: 20 }, (_, k) => cell(k + 1)).join('')}${bull}</div>`;
 }
 
 // Dupla / tripla körbe: a cél felirata (D5, T5, Bull) és kimondva (dupla 5, tripla 5, Bull)
@@ -422,6 +444,7 @@ function renderGame() {
   let sub = '';
   if (isX01(c.mode)) sub = c.doubleOut ? 'Dupla kiszálló' : 'Sima kiszálló';
   else if (c.mode === 'clock') sub = c.clockBull ? 'Vége: 25 és 50' : 'Vége: 25';
+  else if (c.mode === 'fullboard') sub = c.fbBull ? '1–20, 25 és Bull' : '1–20 · S / D / T';
   else if (c.mode === 'dtclock') sub = c.dtMult === 3 ? 'Triplák' : `Duplák${c.clockBull ? ' · végén Bull' : ''}`;
   else if (c.mode === 'cricket') sub = [c.cutthroat ? 'Cut-throat' : '', c.cricketNums ? 'Véletlen számok' : ''].filter(Boolean).join(' · ');
   else if (c.mode === 'killer') sub = `${c.killerLives || KILLER_LIVES} élet`;
@@ -445,6 +468,7 @@ function renderGame() {
     if (lt.bust) total = '<b class="lt-sum bust">SOK</b>';
     else if (lt.halved) total = '<b class="lt-sum">½</b>';
     else if (isX01(c.mode) || c.mode === 'cricket' || isRoundMode(c.mode) || c.mode === 'co121') total = `<b class="lt-sum">${lt.score ?? ''}</b>`;
+    else if (c.mode === 'fullboard') total = `<b class="lt-sum">+${lt.score ?? 0}</b>`;
     last = `<div class="lastturn">
       <span class="lt-label">előző kör</span>
       <span class="lt-name">${esc(c.players[lt.player].name)}</span>
@@ -455,7 +479,7 @@ function renderGame() {
 
   let turnSum = null;
   if (isX01(c.mode) || c.mode === 'co121') turnSum = leg.turnStart - leg.remaining[cur];
-  else if (c.mode === 'cricket' || (isRoundMode(c.mode) && c.mode !== 'golf')) turnSum = leg.turnPoints;
+  else if (c.mode === 'cricket' || c.mode === 'fullboard' || (isRoundMode(c.mode) && c.mode !== 'golf')) turnSum = leg.turnPoints;
   // Célszámos játékok: a cél a terminálon
   const rt = isRoundMode(c.mode) && c.mode !== 'highscore' && !match.finished ? roundTarget(match, cur) : null;
   const tcDarts = [0, 1, 2].map((k) => `<span class="tcd ${leg.turn[k] ? '' : 'empty'}">${leg.turn[k] ? dartLabel(leg.turn[k]) : ''}</span>`).join('');
@@ -471,7 +495,8 @@ function renderGame() {
   const padTarget = isClock ? target : rt;
   const crNums = isCr ? cricketTargets(c).filter((t) => t !== 25).sort((a, b) => a - b) : [];
   const numBtn = (n) => {
-    const dim = false;
+    // Teljes tábla: a már mindhárom mezőjében meglévő szám halványabb
+    const dim = c.mode === 'fullboard' && [1, 2, 3].every((m) => leg.hits[cur][fullboardIndex(c, { seg: n, mult: m })]);
     return `<button class="key ${dim ? 'dim' : ''}" data-action="dart" data-seg="${n}">${n}</button>`;
   };
 
@@ -616,11 +641,17 @@ function renderStats() {
       ]);
     } else if (tab === 'other') {
       // Társasági és gyakorló játékok: játékonként nyert/lejátszott meccs
-      tiles = ['killer', 'shanghai', 'halve', 'highscore', 'golf', 'bob27', 'co121', 'dtclock'].map((md) => {
+      tiles = ['killer', 'shanghai', 'halve', 'highscore', 'golf', 'bob27', 'co121', 'dtclock', 'fullboard'].map((md) => {
         let w = 0; let n = 0;
         for (const h of store.history()) { if (h.mode !== md || !h.results?.[p.id]) continue; n++; if (h.results[p.id].won) w++; }
         return tile(MODE_LABELS[md], n ? `${w}/${n}` : '–');
       });
+      // Teljes tábla: a legkevesebb nyíl, amivel végigért
+      {
+        let best = Infinity;
+        for (const h of store.history()) { if (h.mode !== 'fullboard' || h.winner !== p.id || !h.results?.[p.id]) continue; best = Math.min(best, h.results[p.id].darts); }
+        tiles.push(tile('Teljes tábla legjobb', best < Infinity ? `${best} nyíl` : '–'));
+      }
       // Dupla / tripla körbe: találati arány (talált cél / nyíl)
       for (const [mult, label] of [[2, 'Dupla találat'], [3, 'Tripla találat']]) {
         let hits = 0; let darts = 0;
@@ -797,6 +828,10 @@ function announce(events, match) {
         if (say.length) parts.push(say.join(', '));
       } else if (c.mode === 'killer') {
         if (names) parts.push(`${name(ev.next)} jön!`);
+      } else if (c.mode === 'fullboard') {
+        const sc = scores ? `${ev.score} új` : '';
+        if (names) parts.push(sc ? `${sc}, ${name(ev.next)} jön!` : `${name(ev.next)} jön!`);
+        else if (sc) parts.push(sc);
       } else if (isClockMode(c.mode)) {
         const t0 = clockTarget(match, ev.next);
         const t = c.mode === 'dtclock' ? dtSpoken(c, t0) : t0;
@@ -957,6 +992,7 @@ function buildConfig(ps) {
     setsToWin: settings.setsToWin,
     clockBull: settings.mode === 'clock' ? !!settings.clockBull : settings.mode === 'dtclock' ? settings.dtMult !== 3 && !!settings.dtBull : false,
     ...(settings.mode === 'dtclock' ? { dtMult: settings.dtMult === 3 ? 3 : 2 } : {}),
+    ...(settings.mode === 'fullboard' ? { fbBull: !!settings.fbBull } : {}),
     cutthroat: settings.mode === 'cricket' ? !!settings.cutthroat : false,
     players: ps,
   };
@@ -1021,6 +1057,7 @@ $app.addEventListener('click', (e) => {
     case 'rest': throwRest(); break;
     case 'continue': continueGame(); break;
     case 'theme': settings.theme = el.dataset.v; saveSettings(); applyTheme(); render(); break;
+    case 'fb-bull': settings.fbBull = el.dataset.v === '1'; saveSettings(); render(); break;
     case 'dt-mult': settings.dtMult = Number(el.dataset.v); saveSettings(); render(); break;
     case 'dt-bull': settings.dtBull = el.dataset.v === '1'; saveSettings(); render(); break;
     case 'clock-end': settings.clockBull = el.dataset.v === '1'; saveSettings(); render(); break;
@@ -1105,6 +1142,7 @@ $app.addEventListener('click', (e) => {
       settings.doubleOut = g.config.doubleOut;
       settings.legsPerSet = g.config.legsPerSet;
       settings.setsToWin = g.config.setsToWin;
+      if (g.config.mode === 'fullboard') settings.fbBull = !!g.config.fbBull;
       if (g.config.mode === 'dtclock') { settings.dtMult = g.config.dtMult; settings.dtBull = !!g.config.clockBull; } else settings.clockBull = !!g.config.clockBull;
       settings.selected = ids.slice();
       saveSettings();
@@ -1465,7 +1503,7 @@ function onlineRematch() {
   ps.push(ps.shift()); // a kezdés egyet forog
   const config = buildConfig(ps);
   // A visszavágó ugyanazokkal a szabályokkal megy, mint az előző meccs
-  for (const k of ['mode', 'doubleOut', 'legsPerSet', 'setsToWin', 'clockBull', 'cutthroat', 'dtMult']) if (g.config[k] !== undefined) config[k] = g.config[k]; else delete config[k];
+  for (const k of ['mode', 'doubleOut', 'legsPerSet', 'setsToWin', 'clockBull', 'cutthroat', 'dtMult', 'fbBull']) if (g.config[k] !== undefined) config[k] = g.config[k]; else delete config[k];
   if (config.mode === 'cricket' && !g.config.cricketNums) delete config.cricketNums;
   if (config.mode === 'cricket' && g.config.cricketNums && !config.cricketNums) config.cricketNums = [...randomCricketNums((a) => a.slice().sort(() => Math.random() - 0.5)), 25];
   state.game = { id: uid(), config, throws: [], startedAt: new Date().toISOString(), online: { ...g.online, me: config.players.findIndex((p) => p.uid === g.online.uid) } };

@@ -17,10 +17,24 @@ export function clockTargets(config) {
 }
 export const isClockMode = (mode) => mode === 'clock' || mode === 'dtclock';
 
+// Teljes tábla: minden szám szimpla, dupla és tripla mezője (és ha kérik, a 25 és a Bull), tetszőleges sorrendben.
+export const fullboardCount = (config) => (config.fbBull ? 62 : 60);
+export function fullboardIndex(config, d) {
+  if (!d || d.seg === 0) return -1;
+  if (d.seg === 25) return config.fbBull ? 60 + (d.mult === 2 ? 1 : 0) : -1;
+  return (d.seg - 1) * 3 + (d.mult - 1);
+}
+export function fullboardTargets(config) {
+  const t = [];
+  for (let seg = 1; seg <= 20; seg++) for (let mult = 1; mult <= 3; mult++) t.push({ seg, mult });
+  if (config.fbBull) t.push({ seg: 25, mult: 1 }, { seg: 25, mult: 2 });
+  return t;
+}
+
 export const MODE_LABELS = {
   501: '501', 301: '301', cricket: 'Cricket', clock: 'Körbe',
   killer: 'Killer', shanghai: 'Shanghai', halve: 'Felezős', highscore: 'Pontgyűjtő',
-  golf: 'Golf', bob27: "Bob's 27", co121: '121 kiszálló', dtclock: 'Dupla / tripla körbe',
+  golf: 'Golf', bob27: "Bob's 27", co121: '121 kiszálló', dtclock: 'Dupla / tripla körbe', fullboard: 'Teljes tábla',
 };
 
 // Körös játékok: hány körből állnak
@@ -196,6 +210,8 @@ function newLeg(config, legNo, out = []) {
     leg.turnStart = 121;
   } else {
     leg.pos = Array(n).fill(0);
+    // Teljes tábla: játékosonként melyik célt találta már el (1–20 × szimpla/dupla/tripla, + 25 és Bull)
+    if (config.mode === 'fullboard') leg.hits = config.players.map(() => Array(fullboardCount(config)).fill(false));
   }
   return leg;
 }
@@ -234,7 +250,7 @@ function nextPlayer(m, from) {
 export function canContinue(m) {
   const c = m.config;
   if (!m.finished || m.tie || m.winner === null) return false;
-  if (!(isX01(c.mode) || c.mode === 'cricket' || c.mode === 'clock' || c.mode === 'dtclock')) return false;
+  if (!(isX01(c.mode) || ['cricket', 'clock', 'dtclock', 'fullboard'].includes(c.mode))) return false;
   if ((c.legsPerSet || 1) > 1 || (c.setsToWin || 1) > 1) return false;
   const left = c.players.filter((_, i) => i !== m.winner && !m.out[i] && !m.done[i]).length;
   return left >= 2;
@@ -444,6 +460,22 @@ function applyClock(m, d, events) {
     return;
   }
   if (leg.turn.length >= 3) endTurn(m, events, {});
+}
+
+// Teljes tábla: minden új (még el nem talált) mező számít; aki mindet megvan, végzett
+function applyFullboard(m, d, events) {
+  const leg = m.leg;
+  const p = leg.current;
+  m.stats[p].darts++;
+  leg.turn.push(d);
+  const k = fullboardIndex(m.config, d);
+  if (k >= 0 && !leg.hits[p][k]) {
+    leg.hits[p][k] = true;
+    leg.turnPoints++;
+    m.stats[p].marks = (m.stats[p].marks || 0) + 1;
+    if (leg.hits[p].every(Boolean)) { winLeg(m, events, p, { score: leg.turnPoints }); return; }
+  }
+  if (leg.turn.length >= 3) endTurn(m, events, { score: leg.turnPoints });
 }
 
 // Dupla / tripla körbe: 1-től 20-ig sorban, csak a cél duplája (vagy triplája) számít, egyet lép.
@@ -676,6 +708,7 @@ export function applyDart(m, d) {
   else if (isRoundMode(mode)) applyRound(m, d, events);
   else if (mode === 'co121') applyCo121(m, d, events);
   else if (mode === 'dtclock') applyDtClock(m, d, events);
+  else if (mode === 'fullboard') applyFullboard(m, d, events);
   else applyClock(m, d, events);
   return events;
 }

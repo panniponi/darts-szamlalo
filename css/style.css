@@ -517,3 +517,13 @@ button.cr-head.cur { background: #c4a0ff1f; }
 .ranking { margin: 0 0 14px; padding-left: 1.6em; text-align: left; font-size: 18px; line-height: 1.7; }
 .ranking li::marker { font-family: var(--mono); color: var(--color-ink-muted); }
 .cr-head .place { font: 800 12px/1.4 var(--mono); letter-spacing: .08em; color: var(--color-ink); }
+
+/* Teljes tábla: a soron lévő játékos rácsa (10 oszlop, 2 sor, hogy kiférjen) */
+.fb-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; margin-top: 6px; flex: none; }
+.fb-cell { display: grid; justify-items: center; gap: 2px; padding: 3px 0; border-radius: 7px; background: rgba(0, 0, 0, .25); border: 1px solid var(--glass-line); min-width: 0; }
+.fb-cell b { font: 800 clamp(11px, 1.6dvh, 15px)/1 var(--display); color: var(--color-ink); }
+.fb-cell span { display: flex; gap: 1px; }
+.fb-cell i { font: 700 8px/1 var(--mono); font-style: normal; padding: 2px 1px; border-radius: 3px; color: var(--color-ink-faint); background: rgba(255, 255, 255, .06); }
+.fb-cell i.on { color: #0b0716; background: var(--color-on-panel); }
+.fb-cell.full { opacity: .45; }
+.fb-grid:has(.fb-cell:nth-child(21)) { grid-template-columns: repeat(11, 1fr); }

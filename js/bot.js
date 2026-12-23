@@ -1,6 +1,6 @@
 // Bot játékos: célpontot választ, majd egy valódi táblamodellre "dob" szórással.
 
-import { suggestCheckout, isX01, cricketTargets, clockTargets, roundTarget } from './engine.js';
+import { suggestCheckout, isX01, cricketTargets, clockTargets, roundTarget, fullboardTargets, fullboardIndex } from './engine.js';
 
 // Három szint, Panni referencia-appjának (DartBot / Rookie–GrandMaster–Legendary) statisztikái alapján.
 // A szórás (mm) játékmódonként külön: sigma = Cricket és Körbe, sigmaX01 = 501/301.
@@ -138,6 +138,13 @@ export function chooseAim(match, levelKey, rng = Math.random) {
     return { seg: t, mult: 3 };
   }
 
+  // Teljes tábla: egy még hiányzó mezőre céloz (a tripla/dupla mezőkre szívesebben, mert azok nehezebbek)
+  if (c.mode === 'fullboard') {
+    const left = fullboardTargets(c).filter((t) => !leg.hits[p][fullboardIndex(c, t)]);
+    const hard = left.filter((t) => t.mult > 1);
+    const pool = hard.length && rng() < 0.6 ? hard : left;
+    return pool[Math.floor(rng() * pool.length)] || { seg: 20, mult: 1 };
+  }
   // Dupla / tripla körbe
   if (c.mode === 'dtclock') {
     const t = clockTargets(c)[leg.pos[p]];
