@@ -70,6 +70,13 @@ A bot magától dob, kb. 1 mp-enként egy nyilat. A Vissza gomb a bot dobásait 
 - **Kapcsolat:** ha megszakad, az app újrapróbálja, és a fejlécben „nincs kapcsolat” látszik. Újratöltés után a főmenüben a „Folytatás” visszacsatlakoztat.
 - **Technika:** Firebase Realtime Database (projekt: `darts-szamlalo`), névtelen belépéssel, külső könyvtár nélkül (REST + élő figyelés, `js/online.js`). Adat: `games/KÓD` = `{ host, guest, play: { gameId, config, throws, by }, left }`. Teszt ál-szerverrel: `node test/mock-firebase.cjs 8790`, majd `node test/ui-online.cjs` és `node test/ui-online-end.cjs`.
 
+## Meccs folytatása másik telefonon
+
+- A félbehagyott meccsnél (főmenü, a meccsből az X-szel kilépve) a **„Másik telefonra”** gomb feltölti a meccset, és ad egy 5 jelű kódot és egy linket („Link küldése”).
+- A másik telefonon a link megnyitása után (vagy Online › Meccs átvétele, a kód beírása után) az **Átvétel** gombbal ott folytatódik a meccs, ugyanott, ahol abbahagytátok. A játékosok, akik ott még nincsenek, felkerülnek a listára (ugyanazzal az azonosítóval, így a statisztika egyben marad).
+- Az eredeti telefonon kiírja, hogy átvették; ott a meccs megmarad, amíg el nem veted. Online meccset nem kell átvinni.
+- Teszt: `node test/ui-handoff.cjs` (ál-szerverrel).
+
 ## Közös statisztika (csapatkód)
 
 - **Beállítás:** Statisztika › Közös statisztika › „Új csapatkód” (egyszer, egy telefonon), majd a többiek ugyanitt beírják a kódot › Csatlakozás. A „Kód küldése” gombbal továbbküldhető.

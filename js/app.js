@@ -143,8 +143,16 @@ function renderSetup() {
       <b>${esc(MODE_LABELS[state.game.config.mode])} · ${state.game.config.players.map((p) => esc(p.name)).join(', ')}</b>
       <div class="row" style="margin-top:14px">
         <button class="btn grad" data-action="resume">Folytatás</button>
+        ${state.game.online ? '' : `<button class="btn" data-action="handoff">${icon('share')}Másik telefonra</button>`}
         <button class="btn" data-action="discard">Elvetés</button>
       </div>
+      ${state.handoff && state.handoff.id === state.game.id ? `
+        <div class="handoff">
+          <p class="hint">A másik telefonon nyisd meg a linket, vagy ott: Online › Meccs átvétele, és írd be ezt a kódot:</p>
+          <div class="code">${esc(state.handoff.code)}</div>
+          <div class="row"><button class="btn small" data-action="handoff-share">${icon('share')}Link küldése</button></div>
+          <p class="hint">${state.handoff.taken ? 'Átvették – itt elvetheted a meccset.' : 'Ha ott folytatjátok, itt utána nyugodtan elvetheted.'}</p>
+        </div>` : ''}
     </section>` : '';
 
   $app.innerHTML = `
@@ -1192,6 +1200,9 @@ $app.addEventListener('click', (e) => {
     case 'online-host': onlineHost(); break;
     case 'online-join': onlineJoin(document.getElementById('joinCode')?.value || ''); break;
     case 'online-share': shareOnline(); break;
+    case 'handoff': handoffGame(); break;
+    case 'handoff-share': shareHandoff(); break;
+    case 'take': takeGame(document.getElementById('takeCode')?.value || ''); break;
     case 'online-cancel': leaveOnline(true); state.screen = 'online'; render(); break;
     case 'stats-tab': state.statsTab = el.dataset.v; render(); break;
     case 'pron-player': {
@@ -1348,6 +1359,14 @@ function renderOnline() {
         <p class="label">Új online meccs</p>
         <p class="hint" style="margin-top:0">${esc(modeInfo)} <span class="muted">(a főmenüben állítható)</span></p>
         <button class="btn grad big" data-action="online-host" ${me && !o.busy ? '' : 'disabled'}>Meccs indítása</button>
+      </section>
+      <section class="glass">
+        <p class="label">Meccs átvétele másik telefonról</p>
+        <p class="hint" style="margin-top:0">A másik telefonon a félbehagyott meccsnél: „Másik telefonra”. Az ott kapott kóddal itt folytathatod.</p>
+        <div class="add-row">
+          <input id="takeCode" type="text" placeholder="Átvételi kód" maxlength="8" autocomplete="off" autocapitalize="characters" value="${esc(state.takeCode || '')}">
+          <button class="btn" data-action="take" ${o.busy ? 'disabled' : ''}>Átvétel</button>
+        </div>
       </section>
       <section class="glass">
         <p class="label">Csatlakozás kóddal</p>
@@ -1550,11 +1569,74 @@ async function shareOnline() {
   try { await navigator.clipboard.writeText(`${text}\n${link}`); toast('Link vágólapra másolva'); } catch { prompt('Másold ki a linket:', link); }
 }
 
-// Meghívó link: ?join=KÓD
+// ---------- Meccs átvitele másik telefonra ----------
+// A félbehagyott (helyi) meccs a Firebase-be kerül egy rövid kóddal: games/KÓD/handoff = { id, config, throws, startedAt }.
+// A másik telefon letölti és ott folytatódik; a játékosok, akik ott még nincsenek, felkerülnek a listára.
+
+async function handoffGame() {
+  const g = state.game;
+  if (!g || g.online) return;
+  try {
+    let code = online.newCode();
+    for (let i = 0; i < 5 && await online.get(`games/${code}`); i++) code = online.newCode();
+    await online.put(`games/${code}`, { created: Date.now(), handoff: { id: g.id, config: g.config, throws: g.throws, startedAt: g.startedAt } });
+    state.handoff = { code, id: g.id };
+    render();
+    // Figyeljük, mikor veszik át (csak kiírjuk; a meccs itt is megmarad)
+    const stop = online.watch(`games/${code}/taken`, (v) => { if (v && state.handoff?.code === code) { state.handoff.taken = true; toast('A meccset átvették a másik telefonon', 'win'); render(); stop(); } });
+  } catch (err) { toast(onlineErr(err), 'bust'); }
+}
+
+async function shareHandoff() {
+  const h = state.handoff;
+  if (!h) return;
+  const link = `${location.origin}${location.pathname}?take=${h.code}`;
+  const text = `Darts meccs folytatása – kód: ${h.code}`;
+  try { if (navigator.share) { await navigator.share({ title: 'Darts', text, url: link }); return; } } catch { /* bezárta */ }
+  try { await navigator.clipboard.writeText(`${text}\n${link}`); toast('Link vágólapra másolva'); } catch { prompt('Másold ki a linket:', link); }
+}
+
+async function takeGame(raw) {
+  const code = String(raw).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  state.takeCode = code;
+  if (code.length < 4) { setOnlineError('Írd be az átvételi kódot.'); return; }
+  try {
+    const node = await online.get(`games/${code}`);
+    const h = node?.handoff;
+    if (!h?.config) { setOnlineError('Nincs ilyen átvételi kód. Ellenőrizd, hogy jól írtad-e be.'); return; }
+    const config = { ...h.config, players: toArr(h.config.players) };
+    const throws = toArr(h.throws);
+    if (state.game && !replay(state.game.config, state.game.throws).match.finished
+      && !confirm('Van egy befejezetlen meccs ezen a telefonon. Elveted, és átveszed a másikat?')) return;
+    if (state.online) leaveOnline(false);
+    // A játékosok, akik ezen a telefonon még nincsenek, felkerülnek (azonos azonosítóval, hogy a statisztika egyben maradjon)
+    const all = players();
+    let added = false;
+    for (const p of config.players) if (!p.bot && !all.some((x) => x.id === p.id)) { all.push({ id: p.id, name: p.name, ...(p.pron ? { pron: p.pron } : {}) }); added = true; }
+    if (added) store.setPlayers(all);
+    state.game = { id: h.id, config, throws, startedAt: h.startedAt || new Date().toISOString() };
+    state.takeCode = '';
+    state.online = null;
+    persistGame();
+    online.put(`games/${code}/taken`, Date.now()).catch(() => {});
+    state.screen = 'game'; state.overlayClosed = false; state.mult = 1;
+    keepAwake();
+    render();
+    const m = replay(config, throws).match;
+    toast('Meccs átvéve', 'win');
+    say(settings.sayNames && !m.finished ? `Folytatjuk! ${config.players[m.leg.current].name} jön.` : 'Folytatjuk!', 0, config.players);
+  } catch (err) { setOnlineError(onlineErr(err)); }
+}
+
+// Meghívó link: ?join=KÓD (online meccs), ?take=KÓD (meccs átvétele)
 {
-  const q = new URLSearchParams(location.search).get('join');
-  if (q) {
-    state.joinCode = q.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const q = new URLSearchParams(location.search);
+  if (q.get('join')) {
+    state.joinCode = q.get('join').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    state.screen = 'online';
+    history.replaceState(null, '', location.pathname);
+  } else if (q.get('take')) {
+    state.takeCode = q.get('take').toUpperCase().replace(/[^A-Z0-9]/g, '');
     state.screen = 'online';
     history.replaceState(null, '', location.pathname);
   }
